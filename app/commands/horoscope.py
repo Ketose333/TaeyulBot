@@ -92,6 +92,8 @@ class HoroscopeCog(commands.Cog):
                 await interaction.response.send_message(
                 )
                 return
+            name1 = interaction.user.display_name
+            name2 = f"{상대.display_name} 🤖" if 상대.id == interaction.client.user.id else 상대.display_name
         elif 별자리1 and 별자리2:
             sign1, sign2 = 별자리1, 별자리2
             name1 = name2 = None
