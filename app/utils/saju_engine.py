@@ -379,5 +379,24 @@ def get_fortune_text(sign: str, rank: int, d: date) -> str:
     return text
 
 
+def get_daily_energy(d: date) -> dict:
+    """오늘의 천간·지지·오행 기운과 상생상극 영향을 반환."""
+    gan = get_day_cheongan(d)
+    ji = get_day_jiji(d)
+    day_ohang = CHEONGAN_OHANG[gan]
+
+    blessed = [s for s in ZODIAC_SIGNS if SANGSAENG.get(day_ohang) == ZODIAC_OHANG[s]]
+    challenged = [s for s in ZODIAC_SIGNS if SANGGEUK.get(day_ohang) == ZODIAC_OHANG[s]]
+
+    return {
+        "gan": gan,
+        "ji": ji,
+        "day_ohang": day_ohang,
+        "desc": CHEONGAN_DESC[gan],
+        "blessed": blessed,
+        "challenged": challenged,
+    }
+
+
 def generate_all_fortunes(rankings: list[str], d: date) -> dict[str, str]:
     return {sign: get_fortune_text(sign, rank + 1, d) for rank, sign in enumerate(rankings)}

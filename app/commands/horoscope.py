@@ -144,7 +144,13 @@ class HoroscopeCog(commands.Cog):
         scope = guild.name if guild is not None else "전체"
 
 
+    @app_commands.command(name="오늘의기운", description="오늘의 천간·오행 기운과 별자리별 영향을 알려줍니다.")
     @app_commands.allowed_installs(guilds=True, users=True)
     @app_commands.allowed_contexts(guilds=True, dms=True, private_channels=True)
+    async def daily_energy(self, interaction: discord.Interaction) -> None:
+        today = kst_now()
+        energy = get_daily_energy(today.date())
+
+
 async def setup(bot: commands.Bot) -> None:
     await bot.add_cog(HoroscopeCog(bot))
