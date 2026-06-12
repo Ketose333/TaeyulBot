@@ -94,6 +94,7 @@ class HoroscopeCog(commands.Cog):
             return
         set_zodiac(interaction.user.id, 별자리)
         await interaction.response.send_message(
+            _registered_sign_message(별자리),
             ephemeral=True,
         )
 
