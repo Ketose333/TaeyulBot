@@ -1,5 +1,6 @@
 import os
 
+
 USERS_PATH = os.path.join(os.path.dirname(__file__), "..", "..", "data", "users.json")
 
 
@@ -7,6 +8,7 @@ def _load() -> dict:
 
 
 def _save(data: dict) -> None:
+    atomic_write_json(USERS_PATH, data)
 
 
 def set_zodiac(user_id: int, sign: str) -> None:

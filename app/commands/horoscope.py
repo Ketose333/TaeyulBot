@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import logging
 
 import discord
 from discord import app_commands
@@ -9,6 +10,7 @@ from app.services.horoscope_service import get_today_fortune, get_sign_fortune
 from app.utils.user_store import get_zodiac, set_zodiac, load_all
 from app.utils.date_utils import kst_now, get_history, get_yesterday_rankings
 
+log = logging.getLogger(__name__)
 
 # ── Cog ───────────────────────────────────────────────────────────────────────
 
@@ -16,18 +18,35 @@ class HoroscopeCog(commands.Cog):
     def __init__(self, bot: commands.Bot):
         self.bot = bot
 
+    async def cog_app_command_error(
         self,
         interaction: discord.Interaction,
+        error: app_commands.AppCommandError,
+    ) -> None:
+        original = getattr(error, "original", error)
+        log.error(
+            "슬래시 커맨드 처리 실패: command=%s user_id=%s",
+            interaction.command.qualified_name if interaction.command else "unknown",
+            interaction.user.id,
+            exc_info=(type(original), original, original.__traceback__),
+        )
+
     @app_commands.allowed_installs(guilds=True, users=True)
     @app_commands.allowed_contexts(guilds=True, dms=True, private_channels=True)
     async def today_ranking(self, interaction: discord.Interaction) -> None:
         await interaction.response.defer(thinking=True)
         try:
             data = get_today_fortune()
+        except Exception:
+            log.exception("오늘의 별자리 순위 처리 실패")
             return
 
+        now = kst_now()
         yesterday = get_yesterday_rankings(get_history())
         await interaction.followup.send(
+            embed=_build_ranking_embed(data, yesterday, now),
+            view=RankingView(),
+        )
 
     @app_commands.allowed_installs(guilds=True, users=True)
     @app_commands.allowed_contexts(guilds=True, dms=True, private_channels=True)
@@ -45,6 +64,8 @@ class HoroscopeCog(commands.Cog):
             return
         try:
             data = get_sign_fortune(별자리)
+        except Exception:
+            log.exception("별자리 운세 커맨드 처리 실패: sign=%s", 별자리)
             return
 
         await interaction.followup.send(
@@ -150,6 +171,7 @@ class HoroscopeCog(commands.Cog):
     async def daily_energy(self, interaction: discord.Interaction) -> None:
         today = kst_now()
         energy = get_daily_energy(today.date())
+        await interaction.response.send_message(embed=_build_daily_energy_embed(energy, today))
 
 
 async def setup(bot: commands.Bot) -> None:
