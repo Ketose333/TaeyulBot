@@ -10,7 +10,9 @@ from app.services.horoscope_service import get_today_fortune, get_sign_fortune
 from app.utils.user_store import get_zodiac, set_zodiac, load_all
 from app.utils.date_utils import kst_now, get_history, get_yesterday_rankings
 
+INVALID_SIGN_MESSAGE = "올바른 별자리를 선택해주세요."
 log = logging.getLogger(__name__)
+ZODIAC_CHOICES = [app_commands.Choice(name=sign, value=sign) for sign in ZODIAC_SIGNS]
 
 # ── Cog ───────────────────────────────────────────────────────────────────────
 
@@ -51,6 +53,7 @@ class HoroscopeCog(commands.Cog):
     @app_commands.allowed_installs(guilds=True, users=True)
     @app_commands.allowed_contexts(guilds=True, dms=True, private_channels=True)
     @app_commands.describe(별자리="운세를 확인할 별자리 (미입력 시 등록된 별자리 사용)")
+    @app_commands.choices(별자리=ZODIAC_CHOICES)
     async def sign_fortune(self, interaction: discord.Interaction, 별자리: str | None = None) -> None:
         await interaction.response.defer(thinking=True)
         if 별자리 is None:
@@ -61,6 +64,7 @@ class HoroscopeCog(commands.Cog):
                 )
                 return
         if 별자리 not in ZODIAC_SIGNS:
+            await interaction.followup.send(INVALID_SIGN_MESSAGE, ephemeral=True)
             return
         try:
             data = get_sign_fortune(별자리)
@@ -75,15 +79,18 @@ class HoroscopeCog(commands.Cog):
 
     @app_commands.allowed_installs(guilds=True, users=True)
     @app_commands.allowed_contexts(guilds=True, dms=True, private_channels=True)
+    @app_commands.choices(별자리=ZODIAC_CHOICES)
         if 별자리 is None:
             별자리 = get_zodiac(interaction.user.id)
             if not 별자리:
     @app_commands.allowed_installs(guilds=True, users=True)
     @app_commands.allowed_contexts(guilds=True, dms=True, private_channels=True)
+    @app_commands.choices(별자리=ZODIAC_CHOICES)
         self,
         interaction: discord.Interaction,
             await interaction.response.send_message(
         if 별자리 not in ZODIAC_SIGNS:
+            await interaction.response.send_message(INVALID_SIGN_MESSAGE, ephemeral=True)
             return
         set_zodiac(interaction.user.id, 별자리)
         await interaction.response.send_message(
@@ -98,6 +105,7 @@ class HoroscopeCog(commands.Cog):
         별자리1="직접 지정할 첫 번째 별자리",
         별자리2="직접 지정할 두 번째 별자리",
     )
+    @app_commands.choices(별자리1=ZODIAC_CHOICES, 별자리2=ZODIAC_CHOICES)
     async def compatibility(
         self,
         interaction: discord.Interaction,
@@ -107,8 +115,10 @@ class HoroscopeCog(commands.Cog):
     ) -> None:
         # 해석 우선순위: ① 상대 지정 → 양쪽 등록 별자리, ② 별자리1+2 직접 지정
         if 상대 is not None:
+            sign1 = await _get_registered_sign_or_reply(interaction)
             if not sign1:
                 return
+            sign2 = get_zodiac(상대.id)
             if not sign2:
                 await interaction.response.send_message(
                 )
@@ -126,6 +136,14 @@ class HoroscopeCog(commands.Cog):
 
         result = get_compatibility(sign1, sign2)
         await interaction.response.send_message(
+            embed=_build_compatibility_embed(
+                sign1,
+                sign2,
+                result,
+                name1,
+                name2,
+                bot_match=상대 is not None and 상대.id == interaction.client.user.id,
+            )
         )
 
     @app_commands.command(name="리더보드", description="이달 평균 순위가 가장 좋은 이용자들을 보여줍니다.")
@@ -163,6 +181,13 @@ class HoroscopeCog(commands.Cog):
             return
 
         scope = guild.name if guild is not None else "전체"
+        people = {}
+        for entry in board[:10]:
+            person = (guild.get_member(entry["user_id"]) if guild is not None
+                      else interaction.client.get_user(entry["user_id"]))
+            if person:
+                people[entry["user_id"]] = person.display_name
+        await interaction.followup.send(embed=_build_leaderboard_embed(scope, board, people, now))
 
 
     @app_commands.command(name="오늘의기운", description="오늘의 천간·오행 기운과 별자리별 영향을 알려줍니다.")
