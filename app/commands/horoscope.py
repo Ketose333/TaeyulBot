@@ -14,6 +14,7 @@ INVALID_SIGN_MESSAGE = "올바른 별자리를 선택해주세요."
 log = logging.getLogger(__name__)
 ZODIAC_CHOICES = [app_commands.Choice(name=sign, value=sign) for sign in ZODIAC_SIGNS]
 
+
 # ── Cog ───────────────────────────────────────────────────────────────────────
 
 class HoroscopeCog(commands.Cog):
@@ -85,10 +86,30 @@ class HoroscopeCog(commands.Cog):
             if not 별자리:
     @app_commands.allowed_installs(guilds=True, users=True)
     @app_commands.allowed_contexts(guilds=True, dms=True, private_channels=True)
+    @app_commands.describe(
+        별자리="등록할 별자리를 선택하세요",
+        생일="생일로 자동 계산 (예: 6월 12일 또는 6/12)",
+    )
     @app_commands.choices(별자리=ZODIAC_CHOICES)
+    async def set_my_sign(
         self,
         interaction: discord.Interaction,
+        별자리: str | None = None,
+        생일: str | None = None,
+    ) -> None:
+        if bool(별자리) == bool(생일):
             await interaction.response.send_message(
+                "`별자리` 또는 `생일` 중 하나만 입력해주세요.",
+                ephemeral=True,
+            )
+            return
+
+        if 생일:
+            try:
+                별자리 = _sign_from_birthday(생일)
+            except ValueError as exc:
+                await interaction.response.send_message(str(exc), ephemeral=True)
+                return
         if 별자리 not in ZODIAC_SIGNS:
             await interaction.response.send_message(INVALID_SIGN_MESSAGE, ephemeral=True)
             return
@@ -121,7 +142,28 @@ class HoroscopeCog(commands.Cog):
                 return
             sign2 = get_zodiac(상대.id)
             if not sign2:
+                if 상대.bot:
+                    await interaction.response.send_message(
+                        _unregistered_user_message(상대.display_name),
+                        ephemeral=True,
+                    )
+                    return
+                if interaction.guild is None:
+                    await interaction.response.send_message(
+                        "미등록 상대에게 궁합을 요청하려면 함께 있는 서버 채널에서 사용해주세요.",
+                        ephemeral=True,
+                    )
+                    return
                 await interaction.response.send_message(
+                    content=_compatibility_request_content(interaction.user.id, 상대.id),
+                    embed=_build_compatibility_invite_embed(상대.display_name),
+                    view=CompatibilityInviteView(),
+                    allowed_mentions=discord.AllowedMentions(
+                        users=[상대],
+                        roles=False,
+                        everyone=False,
+                        replied_user=False,
+                    ),
                 )
                 return
             name1 = interaction.user.display_name
