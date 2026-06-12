@@ -34,6 +34,7 @@ class HoroscopeCog(commands.Cog):
             exc_info=(type(original), original, original.__traceback__),
         )
 
+    @app_commands.command(name="운세순위", description="오늘의 12개 별자리 운세 순위를 보여줍니다.")
     @app_commands.allowed_installs(guilds=True, users=True)
     @app_commands.allowed_contexts(guilds=True, dms=True, private_channels=True)
     async def today_ranking(self, interaction: discord.Interaction) -> None:
@@ -51,6 +52,7 @@ class HoroscopeCog(commands.Cog):
             view=RankingView(),
         )
 
+    @app_commands.command(name="운세", description="오늘의 별자리 운세를 알려줍니다. 별자리 미입력 시 등록된 별자리를 사용합니다.")
     @app_commands.allowed_installs(guilds=True, users=True)
     @app_commands.allowed_contexts(guilds=True, dms=True, private_channels=True)
     @app_commands.describe(별자리="운세를 확인할 별자리 (미입력 시 등록된 별자리 사용)")
@@ -61,6 +63,7 @@ class HoroscopeCog(commands.Cog):
             별자리 = get_zodiac(interaction.user.id)
             if not 별자리:
                 await interaction.followup.send(
+                    "`/별자리`로 별자리를 먼저 등록하거나, 별자리를 직접 선택해주세요.",
                     ephemeral=True,
                 )
                 return
@@ -84,6 +87,7 @@ class HoroscopeCog(commands.Cog):
         if 별자리 is None:
             별자리 = get_zodiac(interaction.user.id)
             if not 별자리:
+    @app_commands.command(name="별자리", description="별자리 선택이나 생일 입력으로 나의 별자리를 등록합니다.")
     @app_commands.allowed_installs(guilds=True, users=True)
     @app_commands.allowed_contexts(guilds=True, dms=True, private_channels=True)
     @app_commands.describe(
