@@ -5,6 +5,8 @@
 
 | 명령어 | 설명 |
 |---|---|
+| `/궁합 [상대] [별자리1] [별자리2]` | 두 별자리의 오행 궁합 점수·풀이 |
+| `/리더보드` | 이달 평균 순위가 좋은 이용자 랭킹 (서버 멤버 기준, DM은 전체) |
 
 ---
 
@@ -170,6 +172,18 @@ sudo journalctl -u taeyulbot -n 50
 |---|---|---|
 | `DISCORD_TOKEN` | ✅ | Discord Developer Portal에서 발급 |
 | `GUILD_ID` | ❌ | 개발용 서버 ID — 설정 시 슬래시 커맨드 즉시 반영 (미설정 시 글로벌 동기화, 최대 1시간 소요) |
+
+---
+
+## Privileged Intent 설정 (필수)
+
+`/리더보드`가 서버 멤버를 식별하려면 **Server Members Intent**가 필요합니다.
+
+Developer Portal → 해당 앱 → **Bot** → **Privileged Gateway Intents** →
+**Server Members Intent** 토글 ON → 저장.
+
+> 켜지 않으면 봇 기동 시 `PrivilegedIntentsRequired` 오류로 실행되지 않습니다.
+> (봇이 100개 미만 서버에 있으면 별도 인증 없이 사용 가능)
 
 ---
 

@@ -6,6 +6,8 @@ from discord import app_commands
 from discord.ext import commands
 
 from app.services.horoscope_service import get_today_fortune, get_sign_fortune
+from app.utils.user_store import get_zodiac, set_zodiac, load_all
+from app.utils.date_utils import kst_now, get_history, get_yesterday_rankings
 
 
 # ── Cog ───────────────────────────────────────────────────────────────────────
@@ -14,6 +16,8 @@ class HoroscopeCog(commands.Cog):
     def __init__(self, bot: commands.Bot):
         self.bot = bot
 
+        self,
+        interaction: discord.Interaction,
     @app_commands.allowed_installs(guilds=True, users=True)
     @app_commands.allowed_contexts(guilds=True, dms=True, private_channels=True)
     async def today_ranking(self, interaction: discord.Interaction) -> None:
@@ -22,6 +26,7 @@ class HoroscopeCog(commands.Cog):
             data = get_today_fortune()
             return
 
+        yesterday = get_yesterday_rankings(get_history())
         await interaction.followup.send(
 
     @app_commands.allowed_installs(guilds=True, users=True)
@@ -54,6 +59,8 @@ class HoroscopeCog(commands.Cog):
             if not 별자리:
     @app_commands.allowed_installs(guilds=True, users=True)
     @app_commands.allowed_contexts(guilds=True, dms=True, private_channels=True)
+        self,
+        interaction: discord.Interaction,
             await interaction.response.send_message(
         if 별자리 not in ZODIAC_SIGNS:
             return
@@ -62,14 +69,78 @@ class HoroscopeCog(commands.Cog):
             ephemeral=True,
         )
 
+    @app_commands.command(name="궁합", description="두 별자리의 오행 궁합을 봐드립니다.")
     @app_commands.allowed_installs(guilds=True, users=True)
     @app_commands.allowed_contexts(guilds=True, dms=True, private_channels=True)
+    @app_commands.describe(
+        상대="궁합을 볼 상대 (등록된 별자리 사용)",
+        별자리1="직접 지정할 첫 번째 별자리",
+        별자리2="직접 지정할 두 번째 별자리",
+    )
+    async def compatibility(
+        self,
+        interaction: discord.Interaction,
+        상대: discord.User | None = None,
+        별자리1: str | None = None,
+        별자리2: str | None = None,
+    ) -> None:
+        # 해석 우선순위: ① 상대 지정 → 양쪽 등록 별자리, ② 별자리1+2 직접 지정
+        if 상대 is not None:
+            if not sign1:
+                return
+            if not sign2:
                 await interaction.response.send_message(
+                )
+                return
+        elif 별자리1 and 별자리2:
+            sign1, sign2 = 별자리1, 별자리2
+            name1 = name2 = None
         else:
             await interaction.response.send_message(
+                "`상대`를 지정하거나, `별자리1`과 `별자리2`를 모두 선택해주세요.", ephemeral=True
+            )
+            return
+
+        result = get_compatibility(sign1, sign2)
         await interaction.response.send_message(
+        )
+
+    @app_commands.command(name="리더보드", description="이달 평균 순위가 가장 좋은 이용자들을 보여줍니다.")
     @app_commands.allowed_installs(guilds=True, users=True)
     @app_commands.allowed_contexts(guilds=True, dms=True, private_channels=True)
+    async def leaderboard(self, interaction: discord.Interaction) -> None:
+        await interaction.response.defer(thinking=True)
+
+        all_users = load_all()
+        if not all_users:
+            await interaction.followup.send("아직 별자리를 등록한 이용자가 없습니다.", ephemeral=True)
+            return
+
+        # 길드면 해당 서버 멤버만, DM이면 전체 등록 유저 (폴백)
+        guild = interaction.guild
+        user_signs: dict[int, str] = {}
+        for uid_str, entry in all_users.items():
+            uid = int(uid_str)
+            if guild is not None and guild.get_member(uid) is None:
+                continue
+            user_signs[uid] = entry["zodiac"]
+
+        if not user_signs:
+            await interaction.followup.send(
+                "이 서버에 별자리를 등록한 이용자가 없습니다.", ephemeral=True
+            )
+            return
+
+        now = kst_now()
+        board = get_leaderboard(user_signs, now.year, now.month)
+        if not board:
+            await interaction.followup.send(
+                "이달 집계할 순위 데이터가 아직 없습니다.", ephemeral=True
+            )
+            return
+
+        scope = guild.name if guild is not None else "전체"
+
 
     @app_commands.allowed_installs(guilds=True, users=True)
     @app_commands.allowed_contexts(guilds=True, dms=True, private_channels=True)
