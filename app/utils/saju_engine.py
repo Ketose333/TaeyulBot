@@ -246,6 +246,16 @@ FORTUNE_TEMPLATES: dict[str, dict[str, list[str]]] = {
 }
 
 
+def _josa(word: str, type_: str) -> str:
+    last = ord(word[-1])
+    has_jongseong = (last - 0xAC00) % 28 != 0 if 0xAC00 <= last <= 0xD7A3 else False
+    if type_ == "이/가":
+        return "이" if has_jongseong else "가"
+    if type_ == "을/를":
+        return "을" if has_jongseong else "를"
+    return ""
+
+
 def _rank_to_grade(rank: int) -> str:
     if rank <= 3:
         return "대길"
