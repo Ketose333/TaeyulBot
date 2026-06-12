@@ -83,6 +83,7 @@ def generate_rank_chart(sign: str, daily: list[tuple[str, int]]) -> BytesIO:
 
 
     buf = BytesIO()
+    plt.savefig(buf, format="png", dpi=120, facecolor=BG)
     plt.close(fig)
     buf.seek(0)
     return buf
