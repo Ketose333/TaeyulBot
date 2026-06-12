@@ -1,0 +1,184 @@
+
+
+---
+
+
+| 명령어 | 설명 |
+|---|---|
+
+---
+
+## 로컬 개발
+
+```bash
+
+python3 -m venv venv
+source venv/bin/activate        # Windows: venv\Scripts\activate
+pip install -r requirements.txt
+
+cp .env.example .env
+# .env 열어서 DISCORD_TOKEN 입력
+```
+
+```bash
+python main.py   # 봇 실행
+pytest           # 테스트
+```
+
+**한국어 차트 폰트** (Ubuntu 서버에서 처음 실행 시 필요):
+```bash
+sudo apt install -y fonts-nanum
+rm -f ~/.cache/matplotlib/fontlist-*.json
+```
+
+---
+
+## 서버 배포 (Oracle Cloud Free Tier 기준)
+
+### A. 서버 만들기 (최초 1회)
+
+> 이미 VM이 있으면 B로 건너뛰기
+
+**1. VCN 생성**
+
+OCI 콘솔 → `Networking → Virtual Cloud Networks → Start VCN Wizard`  
+기본값으로 생성. (인스턴스 생성 화면에서 인라인으로 만들면 Public IP 할당이 안 됨 — 반드시 여기서 먼저 생성)
+
+**2. 인터넷 게이트웨이 확인**
+
+`VCN 상세 → Route Tables → Default Route Table` 에  
+`0.0.0.0/0 → Internet Gateway` 규칙이 없으면 추가.  
+이게 없으면 SSH가 타임아웃됨.
+
+**3. 인스턴스 생성**
+
+`Compute → Instances → Create Instance`
+
+- Shape: `VM.Standard.E2.1.Micro` (Always Free)
+  - A1.Flex (ARM)는 용량 부족으로 생성 안 될 수 있으므로 x86 권장
+- Image: Ubuntu 22.04
+- VCN: 위에서 만든 VCN 선택, Public Subnet
+- SSH Key: **Generate a key pair** → 반드시 `.key` 파일 다운로드해 보관
+
+**4. 공개 IP 확인**
+
+인스턴스 상세 페이지 → `Primary VNIC → Public IP`
+
+---
+
+### B. SSH 접속
+
+SSH 키 파일(`.key`)이 있는 PC에서 실행.
+
+**Windows PowerShell — SSH 키 권한 설정 (처음 1회)**
+```powershell
+# <KEY_PATH>를 실제 경로로, <USERNAME>을 Windows 유저명으로 교체
+icacls "<KEY_PATH>" /inheritance:r /grant:r "<USERNAME>:R"
+```
+
+**접속**
+```bash
+```
+
+> SSH 키 파일은 분실하면 복구 불가. 구글 드라이브 등 안전한 곳에 백업 권장.
+
+---
+
+### C. VM 초기 설정 (서버에서, 최초 1회)
+
+```bash
+sudo apt update && sudo apt upgrade -y
+sudo apt install -y python3 python3-pip python3-venv git fonts-nanum
+
+python3 -m venv venv
+source venv/bin/activate
+pip install -r requirements.txt
+
+cp .env.example .env
+nano .env     # DISCORD_TOKEN 입력 → Ctrl+X → Y → Enter
+```
+
+**systemd 서비스 등록 (24/7 자동 실행 + 크래시 자동 복구)**
+
+```bash
+sudo nano /etc/systemd/system/taeyulbot.service
+```
+
+아래 내용 붙여넣기:
+
+```ini
+[Unit]
+Description=한태율 Discord Bot
+After=network.target
+
+[Service]
+Type=simple
+User=ubuntu
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
+```
+
+```bash
+sudo systemctl daemon-reload
+sudo systemctl enable taeyulbot   # 서버 재부팅 시 자동 시작
+sudo systemctl start taeyulbot
+sudo systemctl status taeyulbot   # active (running) 확인
+```
+
+---
+
+## 코드 업데이트
+
+로컬에서 수정 → push → 서버에서:
+
+```bash
+git pull
+source venv/bin/activate
+pip install -r requirements.txt   # requirements.txt 변경 시만
+sudo systemctl restart taeyulbot
+sudo systemctl status taeyulbot
+```
+
+---
+
+## 운영 명령어 모음
+
+```bash
+# 봇 상태 확인
+sudo systemctl status taeyulbot
+
+# 봇 재시작 / 중지 / 시작
+sudo systemctl restart taeyulbot
+sudo systemctl stop taeyulbot
+sudo systemctl start taeyulbot
+
+# 실시간 로그
+sudo journalctl -u taeyulbot -f
+
+# 최근 로그 50줄
+sudo journalctl -u taeyulbot -n 50
+```
+
+---
+
+## 환경변수 (.env)
+
+| 변수 | 필수 | 설명 |
+|---|---|---|
+| `DISCORD_TOKEN` | ✅ | Discord Developer Portal에서 발급 |
+| `GUILD_ID` | ❌ | 개발용 서버 ID — 설정 시 슬래시 커맨드 즉시 반영 (미설정 시 글로벌 동기화, 최대 1시간 소요) |
+
+---
+
+## 프로젝트 구조
+
+```
+├── main.py
+├── app/
+│   ├── services/
+├── .env.example
+└── requirements.txt
+```
