@@ -1,10 +1,12 @@
 import os
 
+from app.utils.json_store import atomic_write_json, read_json
 
 USERS_PATH = os.path.join(os.path.dirname(__file__), "..", "..", "data", "users.json")
 
 
 def _load() -> dict:
+    return read_json(USERS_PATH, {})
 
 
 def _save(data: dict) -> None:

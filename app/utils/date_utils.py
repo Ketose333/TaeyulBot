@@ -1,6 +1,7 @@
 import os
 from datetime import date, datetime, timedelta, timezone
 
+from app.utils.json_store import atomic_write_json, read_json
 
 KST = timezone(timedelta(hours=9))
 
@@ -17,6 +18,7 @@ HISTORY_DAYS = 30
 
 
 def _load_history() -> dict:
+    return read_json(HISTORY_PATH, {})
 
 
 def _save_history(history: dict) -> None:

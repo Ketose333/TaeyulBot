@@ -1,6 +1,13 @@
+from app.utils.date_utils import get_history
 
 
+def get_sign_stats(sign: str, year: int, month: int, history: dict | None = None) -> dict:
+    """history.json에서 해당 월의 별자리 순위 통계를 계산한다.
 
+    history를 넘기면 디스크 재읽기를 생략한다(리더보드 일괄 집계용).
+    """
+    if history is None:
+        history = get_history()
 
     prefix = f"{year:04d}-{month:02d}-"
     daily: list[tuple[str, int]] = []
@@ -42,8 +49,10 @@
 
 def get_leaderboard(user_signs: dict[int, str], year: int, month: int) -> list[dict]:
     """등록 유저별 이달 평균 순위를 집계해 오름차순 정렬한 리더보드."""
+    history = get_history()
     board = []
     for user_id, sign in user_signs.items():
+        stats = get_sign_stats(sign, year, month, history=history)
         if stats["total_days"] == 0:
             continue
         board.append({
