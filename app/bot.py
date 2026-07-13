@@ -11,6 +11,8 @@ class TaeyulBot(commands.Bot):
         intents = discord.Intents.default()
         # /리더보드에서 서버 멤버를 식별하기 위해 필요 (privileged — Developer Portal에서 토글)
         intents.members = True
+        # Gatekeeper 및 메시지 수신 연동을 위한 메시지 콘텐츠 권한 활성화
+        intents.message_content = True
         super().__init__(command_prefix="!", intents=intents)
 
     async def setup_hook(self) -> None:
@@ -36,6 +38,21 @@ class TaeyulBot(commands.Bot):
         from app.utils.user_store import set_zodiac, get_zodiac
         if not get_zodiac(self.user.id):
             set_zodiac(self.user.id, "쌍둥이자리")
+
+    async def on_message(self, message: discord.Message) -> None:
+        # [필터 규칙 1] 봇 본인이 작성했거나 시스템/타사 봇 계정의 메시지는 즉시 무시
+        if message.author.bot:
+            return
+
+        if message.content.startswith('!'):
+            return
+
+        # [필터 규칙 3] 디스코드 자체 슬래시 커맨드(/운세 등) 입력은 시스템이 처리하므로 무시
+        if message.content.startswith('/'):
+            return
+
+        # [필터 규칙 4] DM 채널인지 체크 (DM 채널은 무조건 통과)
+        is_dm = isinstance(message.channel, discord.DMChannel)
 
 
 def create_bot() -> TaeyulBot:
