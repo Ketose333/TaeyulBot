@@ -26,6 +26,8 @@
 ## 로컬 개발
 
 ```bash
+git clone https://github.com/Ketose333/TaeyulBot.git
+cd TaeyulBot
 
 python3 -m venv venv
 source venv/bin/activate        # Windows: venv\Scripts\activate
@@ -105,6 +107,8 @@ icacls "<KEY_PATH>" /inheritance:r /grant:r "<USERNAME>:R"
 sudo apt update && sudo apt upgrade -y
 sudo apt install -y python3 python3-pip python3-venv git fonts-nanum
 
+git clone https://github.com/Ketose333/TaeyulBot.git
+cd TaeyulBot
 python3 -m venv venv
 source venv/bin/activate
 pip install -r requirements.txt
@@ -129,6 +133,8 @@ After=network.target
 [Service]
 Type=simple
 User=ubuntu
+WorkingDirectory=/home/ubuntu/TaeyulBot
+ExecStart=/home/ubuntu/TaeyulBot/venv/bin/python main.py
 Restart=always
 RestartSec=5
 
@@ -150,6 +156,7 @@ sudo systemctl status taeyulbot   # active (running) 확인
 로컬에서 수정 → push → 서버에서:
 
 ```bash
+cd ~/TaeyulBot
 git pull
 source venv/bin/activate
 pip install -r requirements.txt   # requirements.txt 변경 시만
@@ -203,6 +210,7 @@ Developer Portal → 해당 앱 → **Bot** → **Privileged Gateway Intents** �
 ## 프로젝트 구조
 
 ```
+TaeyulBot/
 ├── main.py
 ├── app/
 │   ├── services/
