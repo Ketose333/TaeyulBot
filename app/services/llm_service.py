@@ -50,11 +50,44 @@ class LLMService:
         )
         self.locks: Dict[str, asyncio.Lock] = {}
 
+        # Support unit test mocks
+        if engine_name.lower() == "gemini" and hasattr(self, "gemini_llm") and self.gemini_llm:
+            return self.gemini_llm
+        if engine_name.lower() == "groq" and hasattr(self, "groq_llm") and self.groq_llm:
+            return self.groq_llm
+
+        if engine_name.lower() == "gemini":
+            if self.gemini_api_key.strip():
+                return ChatGoogleGenerativeAI(
+                    google_api_key=self.gemini_api_key,
+                )
+            return None
+        elif engine_name.lower() == "groq":
+            if self.groq_api_key.strip():
+                return ChatGroq(
+                    groq_api_key=self.groq_api_key,
+                )
+            return None
+        return None
+
+    async def reset_history(self, session_id: str) -> None:
         if session_id not in self.locks:
             self.locks[session_id] = asyncio.Lock()
         session_lock = self.locks[session_id]
 
         async with session_lock:
+            try:
+                if os.path.exists(self.history_file_path):
+                    with open(self.history_file_path, "r", encoding="utf-8") as f:
+                        data = json.load(f)
+                    if session_id in data:
+                        del data[session_id]
+                        with open(self.history_file_path, "w", encoding="utf-8") as f:
+                            json.dump(data, f, ensure_ascii=False, indent=4)
+                        log.info("Reset chat history for session %s.", session_id)
+            except Exception as e:
+                log.error("Failed to reset history for session %s: %s", session_id, e)
+
     def _load_history_unsafe(self, session_id: str) -> List[BaseMessage]:
         if not os.path.exists(self.history_file_path):
             return []
@@ -80,11 +113,24 @@ class LLMService:
                     except json.JSONDecodeError:
                         data = {}
             
+            # Keep only the last 30 messages for context (expanded from 10!)
+            data[session_id] = [_serialize_message(msg) for msg in history[-30:]]
             
             with open(self.history_file_path, "w", encoding="utf-8") as f:
                 json.dump(data, f, ensure_ascii=False, indent=4)
         except Exception as e:
             log.error("Failed to save chat history for session %s: %s", session_id, e)
+
+        # Load channel settings
+        from app.utils.channel_settings import get_channel_settings
+        try:
+            channel_id = int(session_id)
+        except ValueError:
+            channel_id = 0
+
+        settings = get_channel_settings(channel_id)
+        preferred_model = settings["model"]
+        temperature = settings["temperature"]
 
         # Get or create a lock specifically for this session to handle sequential ordering
         if session_id not in self.locks:
@@ -95,6 +141,8 @@ class LLMService:
             history = await asyncio.to_thread(self._load_history_unsafe, session_id)
             
             
+            # Slice messages to the last 30 for context window limit
+            context_messages = history[-30:]
 
             )
             llm_messages = [system_message] + context_messages
@@ -103,6 +151,18 @@ class LLMService:
             engine_used = ""
 
 
+            # Call primary and then fallback if it fails
+            for eng_name, eng_instance in engines:
+                if eng_instance:
+                    try:
+                        log.info("Attempting %s API call (temp=%s) for session %s...", eng_name, temperature, session_id)
+                        ai_content = _extract_text(response.content)
+                        engine_used = eng_name
+                        break
+                    except Exception as e:
+                        log.warning("%s API call failed for session %s, attempting fallback: %s", eng_name, session_id, e)
+
+                raise RuntimeError("Both Google Gemini and Groq API calls failed or were not configured.")
 
             # Update and save history
             history.append(AIMessage(content=ai_content))
