@@ -53,7 +53,22 @@ async def test_llm_service_fallback_behavior():
             assert history[0].content == "test prompt"
             assert isinstance(history[1], AIMessage)
             assert history[1].content == "Groq response"
+
+def test_channel_store():
     with tempfile.TemporaryDirectory() as tmpdir:
+        temp_channels_file = os.path.join(tmpdir, "free_channels.json")
+            # Initially false
+            assert not is_free_response_enabled(999)
+            
+            # Enable it
+            enable_free_response(999)
+            assert is_free_response_enabled(999)
+            
+            # Disable it
+            disable_free_response(999)
+            assert not is_free_response_enabled(999)
+
+    
     with tempfile.TemporaryDirectory() as tmpdir:
     with tempfile.TemporaryDirectory() as tmpdir:
         history_file = os.path.join(tmpdir, "chat_history.json")
@@ -84,6 +99,7 @@ async def test_llm_service_fallback_behavior():
             svc.history_file_path = history_file
             svc.locks = {}
             svc.gemini_llm = MagicMock()
+    
     with tempfile.TemporaryDirectory() as tmpdir:
         with patch("app.services.llm_service.LLMService.__init__", lambda self: None):
             svc = LLMService()
