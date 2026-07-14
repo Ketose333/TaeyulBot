@@ -6,6 +6,8 @@ from discord.ext import commands
 log = logging.getLogger(__name__)
 
 
+
+
 class TaeyulBot(commands.Bot):
     def __init__(self):
         intents = discord.Intents.default()

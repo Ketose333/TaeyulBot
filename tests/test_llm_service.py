@@ -44,20 +44,33 @@ async def test_llm_service_fallback_behavior():
             svc = LLMService()
             svc.history_file_path = history_file
             svc.locks = {}
+            svc.gemini_api_key = ""
+            svc.groq_api_key = ""
             svc.gemini_llm = MagicMock()
             svc.groq_llm = MagicMock()
+
             # Setup mock invoke to fail for Gemini and succeed for Groq
             async def mock_gemini_ainvoke(*args, **kwargs):
                 raise ValueError("Gemini quota exceeded")
+
             async def mock_groq_ainvoke(*args, **kwargs):
                 mock_response = MagicMock()
                 mock_response.content = "Groq response"
+                mock_response.tool_calls = None
                 return mock_response
+
             svc.gemini_llm.ainvoke = mock_gemini_ainvoke
             svc.groq_llm.ainvoke = mock_groq_ainvoke
+            # bind_tools()는 자기 자신을 반환하게 해서 위 ainvoke 목이 그대로 쓰이게 한다
+            svc.gemini_llm.bind_tools = lambda tools: svc.gemini_llm
+            svc.groq_llm.bind_tools = lambda tools: svc.groq_llm
+
             # Call generate_response
+            reply, attachments = await svc.generate_response("session-1", "test prompt")
+
             # Should fall back and return Groq response
             assert reply == "Groq response"
+            assert attachments == []
             
             # Check history saved
             history = svc._load_history_unsafe("session-1")
@@ -108,7 +121,9 @@ def test_channel_settings():
             svc = LLMService()
             svc.history_file_path = history_file
             svc.locks = {}
+            svc.groq_api_key = ""
             svc.gemini_llm = MagicMock()
+            svc.gemini_llm.bind_tools = lambda tools: svc.gemini_llm
             assert isinstance(history[0], HumanMessage)
     with tempfile.TemporaryDirectory() as tmpdir:
         history_file = os.path.join(tmpdir, "chat_history.json")
@@ -116,6 +131,16 @@ def test_channel_settings():
             svc = LLMService()
             svc.history_file_path = history_file
             svc.locks = {}
+            svc.groq_api_key = ""
+            svc.gemini_llm = MagicMock()
+            svc.gemini_llm.bind_tools = lambda tools: svc.gemini_llm
+    with tempfile.TemporaryDirectory() as tmpdir:
+        history_file = os.path.join(tmpdir, "chat_history.json")
+        with patch("app.services.llm_service.LLMService.__init__", lambda self: None):
+            svc = LLMService()
+            svc.history_file_path = history_file
+            svc.locks = {}
+            svc.groq_api_key = ""
             svc.gemini_llm = MagicMock()
     with tempfile.TemporaryDirectory() as tmpdir:
         history_file = os.path.join(tmpdir, "chat_history.json")
@@ -123,14 +148,9 @@ def test_channel_settings():
             svc = LLMService()
             svc.history_file_path = history_file
             svc.locks = {}
+            svc.groq_api_key = ""
             svc.gemini_llm = MagicMock()
-    with tempfile.TemporaryDirectory() as tmpdir:
-        history_file = os.path.join(tmpdir, "chat_history.json")
-        with patch("app.services.llm_service.LLMService.__init__", lambda self: None):
-            svc = LLMService()
-            svc.history_file_path = history_file
-            svc.locks = {}
-            svc.gemini_llm = MagicMock()
+            svc.gemini_llm.bind_tools = lambda tools: svc.gemini_llm
 @pytest.mark.asyncio
 async def test_llm_service_reset_history():
     from app.services.llm_service import LLMService
