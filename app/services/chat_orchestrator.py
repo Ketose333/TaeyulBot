@@ -13,15 +13,23 @@ def evaluate_message_routing(bot, message: discord.Message, is_dm: bool) -> tupl
         return True, False
 
     is_mentioned = bot.user.mentioned_in(message)
+    if is_mentioned:
+        return True, is_mentioned
 
     is_allowed_channel = False
     if hasattr(message.channel, 'name') and message.channel.name:
         is_allowed_channel = message.channel.name.startswith("AI-") or message.channel.name == "llm-타임"
+    if is_allowed_channel:
+        return True, is_mentioned
 
+    # 여기부터는 디스크 I/O가 필요한 조건이라, 멘션/채널명으로 이미 결정됐으면 건너뛴다.
     from app.utils.channel_settings import is_free_response_enabled
+    if is_free_response_enabled(message.channel.id):
+        return True, is_mentioned
 
     from app.utils import rp_store
     is_rp_channel = rp_store.is_active(str(message.channel.id))
+    return is_rp_channel, is_mentioned
 
 
 async def handle_message(bot, message: discord.Message, *, is_dm: bool, is_mentioned: bool) -> None:
