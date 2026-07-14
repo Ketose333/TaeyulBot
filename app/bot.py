@@ -3,11 +3,17 @@ import logging
 import discord
 from discord.ext import commands
 
+from app.utils.discord_reply import build_discord_files, truncate_for_discord
+
 log = logging.getLogger(__name__)
 
 
 _DISCORD_MAX_MESSAGE_LEN = 2000
 
+# roleplay.py 등 다른 모듈과 공유하는 헬퍼(app.utils.discord_reply)를 이 모듈 이름으로도
+# 그대로 노출한다 (기존 테스트/호출부 호환).
+_truncate_for_discord = truncate_for_discord
+_build_discord_files = build_discord_files
 
 
 class TaeyulBot(commands.Bot):
