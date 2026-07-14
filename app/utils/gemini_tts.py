@@ -9,9 +9,15 @@ async def call_tts(api_key: str, model: str, text: str, voice: str) -> dict:
     url = f"https://generativelanguage.googleapis.com/v1beta/{model}:generateContent?key={api_key}"
         },
     }
+    return await asyncio.to_thread(_blocking_post, url, body, error_prefix="Gemini TTS failed")
 
 
 def extract_audio(payload: dict) -> tuple:
+    return extract_inline_data(
+        payload,
+        default_mime="audio/wav",
+        not_found_message="응답에서 오디오 데이터를 찾지 못함",
+    )
 
 
 def ext_from_mime(mime: str) -> str:
