@@ -53,6 +53,7 @@ class RoleplayGroup(app_commands.Group):
 
             trigger = 주제.strip() or _DEFAULT_OPENING_TRIGGER
             ai_reply, attachments = await client.llm_service.generate_response(
+                is_direct_address=True,
             )
         except Exception:
 
