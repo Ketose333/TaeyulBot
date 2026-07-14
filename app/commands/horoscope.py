@@ -7,8 +7,37 @@ from discord import app_commands
 from discord.ext import commands
 
 from app.services.horoscope_service import get_today_fortune, get_sign_fortune
+from app.services.stats_service import get_leaderboard
+from app.utils.saju_engine import ZODIAC_SIGNS, get_compatibility, get_daily_energy
 from app.utils.user_store import get_zodiac, set_zodiac, load_all
 from app.utils.date_utils import kst_now, get_history, get_yesterday_rankings
+
+from app.commands.horoscope_embeds import (
+    _build_compatibility_embed,
+    _build_compatibility_invite_embed,
+    _build_daily_energy_embed,
+    _build_fortune_embed,
+    _build_leaderboard_embed,
+    _build_profile_embed,
+    _build_ranking_embed,
+    _build_stats_embed,
+    _registered_sign_message,
+    _zodiac_label,
+    _zodiac_select_options,
+)
+from app.commands.horoscope_ui import (
+    CompatibilityInviteView,
+    FortuneView,
+    RankingView,
+    StatsView,
+    _compatibility_request_content,
+    _compatibility_request_ids,
+    _complete_compatibility_request,
+    _get_registered_sign_or_reply,
+    _send_stats,
+    _sign_from_birthday,
+    _unregistered_user_message,
+)
 
 INVALID_SIGN_MESSAGE = "올바른 별자리를 선택해주세요."
 log = logging.getLogger(__name__)
