@@ -6,6 +6,8 @@ from discord.ext import commands
 log = logging.getLogger(__name__)
 
 
+_DISCORD_MAX_MESSAGE_LEN = 2000
+
 
 
 class TaeyulBot(commands.Bot):
