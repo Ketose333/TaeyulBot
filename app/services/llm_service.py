@@ -9,6 +9,7 @@ from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain_groq import ChatGroq
 
 from app.utils.file_tool import FS_TOOLS
+from app.utils.media_tools import MediaSink, make_media_tools
 
 _MAX_TOOL_ROUNDS = 4
 log = logging.getLogger(__name__)
@@ -163,14 +164,22 @@ class LLMService:
         except Exception as e:
             log.error("Failed to save chat history for session %s: %s", session_id, e)
 
+        if not hasattr(eng_instance, "bind_tools"):
             return await eng_instance.ainvoke(messages, stop=stop)
 
+        # 파일시스템 도구(FS_TOOLS)는 owner 세션에서만, 이미지/음성 생성 도구는
+        # 게이팅 없이 전체 유저에게 항상 노출한다.
+        tools = list(FS_TOOLS) if allow_fs_tools else []
+        tools_by_name = {t.name: t for t in tools}
+
+        bound = eng_instance.bind_tools(tools)
         current_messages = list(messages)
         response = await bound.ainvoke(current_messages, stop=stop)
 
         rounds = 0
             current_messages.append(response)
             for call in response.tool_calls:
+                tool_fn = tools_by_name.get(call["name"])
                 if tool_fn is None:
                     result = f"알 수 없는 도구: {call['name']}"
                 else:
@@ -184,6 +193,8 @@ class LLMService:
         return response
 
     async def generate_response(
+    ):
+        """반환값: (ai_text, attachments). attachments는 [(bytes, filename), ...]이며
         # Load channel settings
         from app.utils.channel_settings import get_channel_settings
         try:
@@ -241,6 +252,7 @@ class LLMService:
 
             ai_content = ""
             engine_used = ""
+            media_sink = MediaSink()
 
 
             # Call primary and then fallback if it fails
@@ -248,6 +260,8 @@ class LLMService:
                 if eng_instance:
                     try:
                         log.info("Attempting %s API call (temp=%s) for session %s...", eng_name, temperature, session_id)
+                        response = await self._invoke_with_tools(
+                        )
                         ai_content = _extract_text(response.content)
                         ai_content = _strip_leaked_speaker_labels(ai_content, [author_name, "한태율"])
                         engine_used = eng_name
@@ -262,3 +276,4 @@ class LLMService:
             await asyncio.to_thread(self._save_history_unsafe, session_id, history)
 
         log.info("Successfully generated response for session %s using %s.", session_id, engine_used)
+        return ai_content, media_sink.items
