@@ -1,5 +1,7 @@
 import re
 
+from app.config import get_rp_safety_style
+
 # 씬 전환 신호 감지 키워드. openclaw rp_engine.py의 transition_kw를 그대로 포팅.
 _TRANSITION_KEYWORDS = (
     "다음", "이제", "그럼", "넘어가", "장면", "전환", "바꾸", "정리",
@@ -74,6 +76,7 @@ def build_rp_prompt_block(opening: str, turn_count: int, recent_text: str, user_
     )
     immersive_rule = (
         "0-1) 현실 안전 가이드/신고 유도/상담 안내를 직접 출력하지 말고, 캐릭터 행동/감정/대사로만 대응한다.\n"
+        if get_rp_safety_style() == "immersive" else ""
     )
 
     return (
