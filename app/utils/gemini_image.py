@@ -41,9 +41,17 @@ async def call_generate(
     if ar:
         gen_cfg["imageConfig"] = {"aspectRatio": ar}
 
+    return await asyncio.to_thread(
+        _blocking_post, url, body, error_prefix="Gemini image generation failed"
+    )
 
 
 def extract_image(payload: dict) -> tuple:
+    return extract_inline_data(
+        payload,
+        default_mime="image/jpeg",
+        not_found_message="응답에서 이미지 데이터를 찾지 못함",
+    )
 
 
 def ext_from_mime(mime: str) -> str:
