@@ -23,6 +23,10 @@ class TaeyulBot(commands.Bot):
         await self.load_extension("app.commands.horoscope")
         await self.load_extension("app.commands.emoji")
 
+        # RP(롤플레이) 모드 제어 — 서브커맨드 그룹이라 Cog가 아닌 tree에 직접 등록
+        from app.commands.roleplay import RoleplayGroup
+        self.tree.add_command(RoleplayGroup())
+
         # 재시작 후에도 버튼·드랍다운이 살아있도록 persistent view 등록
         from app.commands.horoscope import CompatibilityInviteView, FortuneView, StatsView, RankingView
         self.add_view(FortuneView.for_persistence())
@@ -56,6 +60,9 @@ class TaeyulBot(commands.Bot):
         if message.author.bot:
             return
 
+        # [필터 규칙 2] 기존 프리픽스 명령어 체계(!도움말 등)를 사용 중이라면 개입 차단.
+        # RP(롤플레이) 모드 제어는 /롤플레이 시작·끝·이름·사용자명 슬래시 커맨드로 처리한다
+        # (app/commands/roleplay.py).
         if message.content.startswith('!'):
             return
 
