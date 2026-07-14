@@ -45,6 +45,7 @@ class BotSettingsCog(commands.Cog):
     @app_commands.allowed_contexts(guilds=True, dms=True, private_channels=True)
     async def reset_chat_history(self, interaction: discord.Interaction) -> None:
         session_id = str(interaction.channel.id)
+        await interaction.client.llm_service.reset_history(session_id)
         await interaction.response.send_message(
             ephemeral=False,
         )
