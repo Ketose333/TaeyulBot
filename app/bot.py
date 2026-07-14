@@ -27,6 +27,9 @@ class TaeyulBot(commands.Bot):
         super().__init__(command_prefix="!", intents=intents)
 
     async def setup_hook(self) -> None:
+        from app.services.llm_service import LLMService
+        self.llm_service = LLMService()
+
         await self.load_extension("app.commands.horoscope")
         await self.load_extension("app.commands.emoji")
 
@@ -82,6 +85,13 @@ class TaeyulBot(commands.Bot):
 
         # [필터 규칙 4] DM 채널인지 체크 (DM 채널은 무조건 통과)
         is_dm = isinstance(message.channel, discord.DMChannel)
+
+        from app.services import chat_orchestrator
+        should_respond, is_mentioned = chat_orchestrator.evaluate_message_routing(self, message, is_dm)
+        if not should_respond:
+            return
+
+        await chat_orchestrator.handle_message(self, message, is_dm=is_dm, is_mentioned=is_mentioned)
 
 
 def create_bot() -> TaeyulBot:
