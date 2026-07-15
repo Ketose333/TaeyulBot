@@ -7,6 +7,7 @@ import pytest
 from app.utils.gemini_image import ext_from_mime as image_ext_from_mime
 from app.utils.gemini_image import extract_image
 from app.utils.gemini_tts import ext_from_mime as audio_ext_from_mime
+from app.utils.gemini_tts import maybe_wrap_pcm_to_wav
 
 
 def _payload_with_inline_data(mime: str, data: bytes) -> dict:
