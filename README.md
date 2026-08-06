@@ -1,9 +1,12 @@
 <a id="readme-top"></a>
 
+# 한태율 🔮
 
 ![Python](https://img.shields.io/badge/Python-3776AB?style=flat-square&logo=python&logoColor=white)
 ![discord.py](https://img.shields.io/badge/discord.py-5865F2?style=flat-square&logo=discord&logoColor=white)
+![matplotlib](https://img.shields.io/badge/matplotlib-11557C?style=flat-square&logo=python&logoColor=white)
 
+Discord 별자리 운세 봇. 오늘의 12별자리 순위·운세·월간 통계 차트를 제공합니다.
 
 ---
 
@@ -13,11 +16,23 @@
 - 저장소: https://github.com/Ketose333/TaeyulBot
 ## 목차
 
+1. [봇 명령어](#봇-명령어)
+2. [로컬 개발](#로컬-개발)
+3. [서버 배포 (Oracle Cloud Free Tier 기준)](#서버-배포-oracle-cloud-free-tier-기준)
+4. [코드 업데이트](#코드-업데이트)
+5. [운영 명령어 모음](#운영-명령어-모음)
+6. [환경변수 (.env)](#환경변수-env)
+7. [Privileged Intent 설정 (필수)](#privileged-intent-설정-필수)
+8. [프로젝트 구조](#프로젝트-구조)
+9. [로드맵](#로드맵)
+10. [라이선스](#라이선스)
+11. [연락처](#연락처)
 
 ---
 
 <p align="right">(<a href="#readme-top">맨 위로</a>)</p>
 
+## 봇 명령어
 
 | 명령어 | 설명 |
 |---|---|
@@ -31,6 +46,9 @@
 | `/이모지생성 [텍스트]` | 한글 텍스트를 디스코드 커스텀 이모지 스타일 PNG로 렌더링 |
 | `/하트생성 [색상]` | 지정한 hex 색상의 하트 이모지 PNG 렌더링 |
 
+운세 메시지 내 드랍다운·버튼으로 다른 별자리 전환, 통계 그래프, 프로필(최근 7일 순위 타임라인) 확인 가능.  
+미등록 상대에게 궁합을 요청하면 상대가 별자리 선택 또는 생일 입력 후 같은 메시지에서 결과를 확인할 수 있습니다.
+User-Installable App — 서버 없이 DM에서도 사용 가능.
 
 <p align="right">(<a href="#readme-top">맨 위로</a>)</p>
 
@@ -239,6 +257,8 @@ TaeyulBot/
 ├── main.py
 ├── app/
 │   ├── services/
+│   │   ├── horoscope_service.py # 운세 생성·캐싱
+│   │   ├── stats_service.py     # 월간 통계 집계
 ├── .env.example
 └── requirements.txt
 ```

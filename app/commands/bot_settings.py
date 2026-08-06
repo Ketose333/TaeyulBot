@@ -32,11 +32,13 @@ class BotSettingsCog(commands.Cog):
         if 설정:
             enable_free_response(channel_id)
             await interaction.response.send_message(
+                f"🔮 **자유 대화 기능이 활성화되었습니다!**\n이 채널({interaction.channel.mention})에서 이제 봇 멘션 없이도 모든 질문에 답변합니다.",
                 ephemeral=False,
             )
         else:
             disable_free_response(channel_id)
             await interaction.response.send_message(
+                f"🔮 **자유 대화 기능이 해제되었습니다.**\n이제 이 채널에서는 봇을 직접 멘션하거나 AI 채널 규칙일 때만 응답합니다.",
                 ephemeral=False,
             )
 
@@ -47,6 +49,7 @@ class BotSettingsCog(commands.Cog):
         session_id = str(interaction.channel.id)
         await interaction.client.llm_service.reset_history(session_id)
         await interaction.response.send_message(
+            "🔮 **대화 기억이 깔끔하게 초기화되었습니다. 새로운 대화를 시작해 주세요!**",
             ephemeral=False,
         )
 
@@ -82,6 +85,7 @@ class BotSettingsCog(commands.Cog):
         set_channel_setting(channel_id, "temperature", temp_map[수준])
 
         await interaction.response.send_message(
+            f"🔮 **AI 생각 수준이 변경되었습니다!**\n현재 채널의 설정: **{temp_name_map[수준]}**"
         )
 
     @app_commands.choices(모델=[

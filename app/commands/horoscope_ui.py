@@ -95,7 +95,16 @@ async def _get_registered_sign_or_reply(interaction: discord.Interaction) -> str
     return None
 
 
+async def _send_interaction_error(
     interaction: discord.Interaction,
+    message: str = "처리 중 오류가 발생했습니다. 잠시 후 다시 시도해주세요.",
+) -> None:
+    if interaction.response.is_done():
+        await interaction.followup.send(message, ephemeral=True)
+    else:
+        await interaction.response.send_message(message, ephemeral=True)
+
+
 async def _complete_compatibility_request(
     interaction: discord.Interaction,
     sign: str,
@@ -188,6 +197,7 @@ class SignFortuneSelect(discord.ui.Select):
             data = get_sign_fortune(sign)
         except Exception:
             log.exception("별자리 운세 선택 처리 실패: sign=%s", sign)
+            await _send_interaction_error(interaction)
             return
         await interaction.response.edit_message(
             embed=_build_fortune_embed(sign, data),
@@ -210,6 +220,7 @@ class SignStatsSelect(discord.ui.Select):
             await _send_stats(interaction, self.values[0], edit=True)
         except Exception:
             log.exception("별자리 통계 선택 처리 실패: sign=%s", self.values[0])
+            await _send_interaction_error(interaction)
 
 
 class OtherUserSelect(discord.ui.UserSelect):
@@ -239,6 +250,7 @@ class OtherUserSelect(discord.ui.UserSelect):
                 )
         except Exception:
             log.exception("다른 이용자 통계 처리 실패: user_id=%s", target.id)
+            await _send_interaction_error(interaction)
 
 
 class RankingSignSelect(discord.ui.Select):
@@ -257,6 +269,7 @@ class RankingSignSelect(discord.ui.Select):
             data = get_sign_fortune(sign)
         except Exception:
             log.exception("순위에서 별자리 운세 처리 실패: sign=%s", sign)
+            await _send_interaction_error(interaction)
             return
         await interaction.response.send_message(
             embed=_build_fortune_embed(sign, data),
@@ -281,6 +294,7 @@ class StatsButton(discord.ui.Button):
             await _send_stats(interaction, sign, user=interaction.user)
         except Exception:
             log.exception("내 통계 처리 실패: user_id=%s", interaction.user.id)
+            await _send_interaction_error(interaction)
 
 
 class ProfileButton(discord.ui.Button):
@@ -304,6 +318,7 @@ class ProfileButton(discord.ui.Button):
             )
         except Exception:
             log.exception("프로필 처리 실패: user_id=%s", interaction.user.id)
+            await _send_interaction_error(interaction)
 
 
 class CompatibilitySignSelect(discord.ui.Select):
@@ -321,6 +336,7 @@ class CompatibilitySignSelect(discord.ui.Select):
             await _complete_compatibility_request(interaction, self.values[0])
         except Exception:
             log.exception("궁합 요청 별자리 등록 실패: user_id=%s", interaction.user.id)
+            await _send_interaction_error(interaction)
 
 
 class BirthdayRegistrationModal(discord.ui.Modal):
@@ -350,6 +366,7 @@ class BirthdayRegistrationModal(discord.ui.Modal):
             )
         except Exception:
             log.exception("궁합 요청 생일 등록 실패: user_id=%s", interaction.user.id)
+            await _send_interaction_error(interaction)
 
 
 class CompatibilityBirthdayButton(discord.ui.Button):
