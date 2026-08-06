@@ -23,8 +23,10 @@ class EmojiCog(commands.Cog):
     async def generate_text_emoji(self, interaction: discord.Interaction, 텍스트: str) -> None:
         await interaction.response.defer(thinking=True)
         try:
+            emoji_name, buf = render_text_emoji(텍스트)
         except Exception:
             log.exception("텍스트 이모지 생성 실패: text=%s", 텍스트)
+            await interaction.followup.send("❌ 이모지 생성 중 오류가 발생했습니다.")
             return
 
         await interaction.followup.send(
@@ -39,10 +41,13 @@ class EmojiCog(commands.Cog):
     async def generate_heart_emoji(self, interaction: discord.Interaction, 색상: str) -> None:
         await interaction.response.defer(thinking=True)
         try:
+            buf = render_heart(색상)
         except ValueError as e:
+            await interaction.followup.send(f"❌ {e}")
             return
         except Exception:
             log.exception("하트 이모지 생성 실패: color=%s", 색상)
+            await interaction.followup.send("❌ 이모지 생성 중 오류가 발생했습니다.")
             return
 
         name = 색상.lstrip("#").lower() + "_heart"
