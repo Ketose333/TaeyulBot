@@ -1,3 +1,5 @@
+<a id="readme-top"></a>
+
 
 ![Python](https://img.shields.io/badge/Python-3776AB?style=flat-square&logo=python&logoColor=white)
 ![discord.py](https://img.shields.io/badge/discord.py-5865F2?style=flat-square&logo=discord&logoColor=white)
@@ -9,6 +11,8 @@
 
 
 ---
+
+<p align="right">(<a href="#readme-top">맨 위로</a>)</p>
 
 
 | 명령어 | 설명 |
@@ -23,6 +27,8 @@
 | `/이모지생성 [텍스트]` | 한글 텍스트를 디스코드 커스텀 이모지 스타일 PNG로 렌더링 |
 | `/하트생성 [색상]` | 지정한 hex 색상의 하트 이모지 PNG 렌더링 |
 
+
+<p align="right">(<a href="#readme-top">맨 위로</a>)</p>
 
 ---
 
@@ -52,6 +58,8 @@ rm -f ~/.cache/matplotlib/fontlist-*.json
 ```
 
 ---
+
+<p align="right">(<a href="#readme-top">맨 위로</a>)</p>
 
 ## 서버 배포 (Oracle Cloud Free Tier 기준)
 
@@ -154,6 +162,8 @@ sudo systemctl status taeyulbot   # active (running) 확인
 
 ---
 
+<p align="right">(<a href="#readme-top">맨 위로</a>)</p>
+
 ## 코드 업데이트
 
 로컬에서 수정 → push → 서버에서:
@@ -168,6 +178,8 @@ sudo systemctl status taeyulbot
 ```
 
 ---
+
+<p align="right">(<a href="#readme-top">맨 위로</a>)</p>
 
 ## 운영 명령어 모음
 
@@ -189,6 +201,8 @@ sudo journalctl -u taeyulbot -n 50
 
 ---
 
+<p align="right">(<a href="#readme-top">맨 위로</a>)</p>
+
 ## 환경변수 (.env)
 
 | 변수 | 필수 | 설명 |
@@ -197,6 +211,8 @@ sudo journalctl -u taeyulbot -n 50
 | `GUILD_ID` | ❌ | 개발용 서버 ID — 설정 시 슬래시 커맨드 즉시 반영 (미설정 시 글로벌 동기화, 최대 1시간 소요) |
 
 ---
+
+<p align="right">(<a href="#readme-top">맨 위로</a>)</p>
 
 ## Privileged Intent 설정 (필수)
 
@@ -210,6 +226,8 @@ Developer Portal → 해당 앱 → **Bot** → **Privileged Gateway Intents** �
 
 ---
 
+<p align="right">(<a href="#readme-top">맨 위로</a>)</p>
+
 ## 프로젝트 구조
 
 ```
@@ -220,3 +238,27 @@ TaeyulBot/
 ├── .env.example
 └── requirements.txt
 ```
+
+<p align="right">(<a href="#readme-top">맨 위로</a>)</p>
+
+## 로드맵
+
+- [x] Discord 대화와 채널별 설정
+- [x] 별자리 등록·일일 운세·월간 통계
+- [x] 사용자 설치 앱과 DM 사용 지원
+- [ ] 운영 데이터의 영속 저장소 전환 검토
+
+<p align="right">(<a href="#readme-top">맨 위로</a>)</p>
+
+## 라이선스
+
+별도 오픈소스 라이선스는 지정되어 있지 않습니다.
+
+<p align="right">(<a href="#readme-top">맨 위로</a>)</p>
+
+## 연락처
+
+- GitHub: [Ketose333](https://github.com/Ketose333)
+- 문의: 이 저장소의 GitHub Issues
+
+<p align="right">(<a href="#readme-top">맨 위로</a>)</p>
