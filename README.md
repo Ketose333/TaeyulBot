@@ -14,6 +14,8 @@ Discord 별자리 운세 봇. 오늘의 12별자리 순위·운세·월간 통�
 - 기간: 2026.06.12 ~ 2026.08.06 (8주) (completed)
 - 현재 설명: 별자리 운세와 LLM 롤플레이 대화를 제공하는 Discord 봇
 - 저장소: https://github.com/Ketose333/TaeyulBot
+<!-- PORTFOLIO:FACTS:END -->
+
 ## 목차
 
 1. [봇 명령어](#봇-명령어)
