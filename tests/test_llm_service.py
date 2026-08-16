@@ -34,6 +34,23 @@ def test_serialization():
     assert isinstance(deserialized_ai, AIMessage)
     assert deserialized_ai.content == "world"
 
+
+    svc = LLMService.__new__(LLMService)
+    svc = LLMService.__new__(LLMService)
+    svc.groq_api_key = "test"
+
+    with patch("app.services.llm_service.ChatGroq") as mock_chat_groq:
+        engine = svc._get_llm_engine("groq", 0.25)
+
+    assert engine is mock_chat_groq.return_value
+    mock_chat_groq.assert_called_once_with(
+        model="openai/gpt-oss-120b",
+        groq_api_key="test",
+        temperature=0.25,
+    )
+
+    with patch("app.services.llm_service.ChatGroq") as mock_chat_groq:
+    mock_chat_groq.assert_called_once_with(
 @pytest.mark.asyncio
 async def test_llm_service_fallback_behavior():
     with tempfile.TemporaryDirectory() as tmpdir:
