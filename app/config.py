@@ -50,5 +50,14 @@ def is_image_generation_enabled() -> bool:
     return os.getenv("ENABLE_IMAGE_GENERATION", "").strip().lower() in {"1", "true", "yes", "on"}
 
 
+def get_runner_token() -> str:
+    """PC 실행기 공유 토큰. 비어 있으면 실행기 허브를 열지 않는다."""
+    return os.getenv("RUNNER_TOKEN", "").strip()
+
+
+def get_runner_port() -> int:
+    return int(os.getenv("RUNNER_PORT", "8765") or 8765)
+
+
 def get_rp_safety_style() -> str:
     return (os.getenv("RP_SAFETY_STYLE", "default") or "default").strip().lower()

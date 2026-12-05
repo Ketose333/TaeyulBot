@@ -15,3 +15,4 @@ data/channel_settings.json
 data/memory/
 data/reminders.json
 data/workspace/
+runner/commands.json
