@@ -30,7 +30,10 @@ class RunnerUnavailable(RuntimeError):
 
 
 class RunnerHub:
+    def __init__(self, credential: str, host: str = "127.0.0.1", port: int = 8765):
+        if not credential or len(credential) < 32:
             raise ValueError("RUNNER_TOKEN은 32자 이상이어야 합니다.")
+        self._credential = credential
         self.host = host
         self.port = port
         self._ws: web.WebSocketResponse | None = None
@@ -91,6 +94,8 @@ class RunnerHub:
             hello = await asyncio.wait_for(ws.receive_json(), HELLO_TIMEOUT)
             if not isinstance(hello, dict):
                 raise ValueError("hello는 JSON 객체여야 합니다.")
+            presented = hello.get("token", "")
+            if hello.get("type") != "hello" or not hmac.compare_digest(str(presented), self._credential):
                 log.warning("PC 실행기 인증 실패")
                 await ws.close(code=4401, message=b"unauthorized")
                 return ws
