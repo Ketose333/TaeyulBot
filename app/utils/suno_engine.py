@@ -165,7 +165,8 @@ def build_suno_llm_prompts(
 
     bpm_hint = f"목표 BPM: {bpm}" if bpm else "BPM: 분위기에 맞게 제안"
     mode_hint = (
-        "보컬곡(instrumental=false): lyrics에 [Verse 1], [Chorus] 등 짧은 한국어/영어 가사 뼈대를 작성해라."
+        "보컬곡(instrumental=false): lyrics에 [Verse 1], [Pre-Chorus], [Chorus], [Verse 2], [Bridge], [Final Chorus], [Outro] 등 "
+        "풀곡 분량(각 섹션 4줄 이상)으로 자연스러운 한국어/영어 가사를 작성해라."
         if vocal
         else "연주곡(instrumental=true): lyrics는 반드시 빈 문자열(\"\")로 두고 styles 끝에 instrumental, no vocals를 포함해라."
     )
