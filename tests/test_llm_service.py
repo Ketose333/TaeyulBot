@@ -393,6 +393,9 @@ async def test_agent_tools_are_owner_only(tmp_path, monkeypatch, author_id, expe
         assert agent_tools <= set(bound_names)
     else:
         assert not agent_tools & set(bound_names)
+
+
+@pytest.mark.asyncio
     with patch("app.services.llm_service.LLMService.__init__", lambda self: None):
         svc = LLMService()
         svc.history_file_path = str(tmp_path / "chat_history.json")
@@ -401,6 +404,17 @@ async def test_agent_tools_are_owner_only(tmp_path, monkeypatch, author_id, expe
         svc.groq_api_key = ""
         svc.owner_discord_id = "42"
         svc.owner_context_prompt = ""
+        svc.gemini_llm, svc.groq_llm = MagicMock(), MagicMock()
+
+        async def gemini_ainvoke(*args, **kwargs):
+            calls["gemini"] += 1
+
+        async def groq_ainvoke(*args, **kwargs):
+            calls["groq"] += 1
+
+        svc.gemini_llm.ainvoke, svc.groq_llm.ainvoke = gemini_ainvoke, groq_ainvoke
+        svc.gemini_llm.bind_tools = lambda tools: svc.gemini_llm
+        svc.groq_llm.bind_tools = lambda tools: svc.groq_llm
     with patch("app.services.llm_service.LLMService.__init__", lambda self: None):
         svc = LLMService()
         svc.history_file_path = str(tmp_path / "chat_history.json")
