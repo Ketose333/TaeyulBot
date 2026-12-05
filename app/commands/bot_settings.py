@@ -132,29 +132,33 @@ class BotSettingsCog(commands.Cog):
         )
 
     @app_commands.command(
-        name="dm정리",
-        description="이 DM에서 봇이 보낸 메시지를 정리합니다.",
+        name="정리",
+        description="이 채널 또는 DM에서 봇이 보낸 메시지를 정리합니다.",
     )
     @app_commands.describe(
         개수="삭제할 봇 메시지 개수 (기본 20, 최대 100)",
         기억초기화="AI 대화 기억도 함께 초기화할지 선택",
     )
     @app_commands.allowed_installs(guilds=True, users=True)
-    @app_commands.allowed_contexts(guilds=False, dms=True, private_channels=True)
-    async def clean_dm_messages(
+    @app_commands.allowed_contexts(guilds=True, dms=True, private_channels=True)
+    async def clean_bot_messages(
         self,
         interaction: discord.Interaction,
         개수: app_commands.Range[int, 1, 100] = 20,
         기억초기화: bool = False,
     ) -> None:
-        if interaction.guild is not None:
-            await interaction.response.send_message(
-                "DM에서만 사용할 수 있습니다.",
-                ephemeral=True,
-            )
-            return
-
         channel = interaction.channel
+        if interaction.guild is not None:
+            owner_id = (os.getenv("OWNER_DISCORD_ID") or "").strip()
+            is_owner = bool(owner_id and str(interaction.user.id) == owner_id)
+            perms = channel.permissions_for(interaction.user) if channel and hasattr(channel, "permissions_for") else None
+            if not is_owner and not (perms and perms.manage_messages):
+                await interaction.response.send_message(
+                    "메시지 관리 권한이 필요합니다.",
+                    ephemeral=True,
+                )
+                return
+
         if channel is None or not hasattr(channel, "history"):
             await interaction.response.send_message(
                 "이 채널의 메시지를 조회할 수 없습니다.",
@@ -194,7 +198,7 @@ class BotSettingsCog(commands.Cog):
         except discord.HTTPException:
             if deleted == 0:
                 await interaction.followup.send(
-                    "DM 메시지를 불러올 수 없습니다.",
+                    "메시지를 불러올 수 없습니다.",
                     ephemeral=True,
                 )
                 return

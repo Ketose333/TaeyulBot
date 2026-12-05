@@ -204,7 +204,7 @@ async def test_openai_compat_client_redacts_echoed_key_and_handles_null_tool_arg
 
 
 @pytest.mark.asyncio
-async def test_clean_dm_messages_fails_closed_when_bot_id_missing():
+async def test_clean_bot_messages_fails_closed_when_bot_id_missing():
     cog = BotSettingsCog(MagicMock())
     interaction = SimpleNamespace(
         guild=None,
@@ -213,12 +213,12 @@ async def test_clean_dm_messages_fails_closed_when_bot_id_missing():
         client=SimpleNamespace(user=None),
         response=SimpleNamespace(send_message=AsyncMock()),
     )
-    await cog.clean_dm_messages.callback(cog, interaction, 개수=5, 기억초기화=False)
+    await cog.clean_bot_messages.callback(cog, interaction, 개수=5, 기억초기화=False)
     assert "봇 정보를 확인할 수 없습니다" in interaction.response.send_message.await_args.args[0]
 
 
 @pytest.mark.asyncio
-async def test_clean_dm_messages_deletes_only_bot_messages_and_resets_history():
+async def test_clean_bot_messages_deletes_only_bot_messages_and_resets_history():
     cog = BotSettingsCog(MagicMock())
 
     bot_msg_1 = SimpleNamespace(author=SimpleNamespace(id=999), delete=AsyncMock())
@@ -243,7 +243,7 @@ async def test_clean_dm_messages_deletes_only_bot_messages_and_resets_history():
         followup=SimpleNamespace(send=AsyncMock()),
     )
 
-    await cog.clean_dm_messages.callback(cog, interaction, 개수=10, 기억초기화=True)
+    await cog.clean_bot_messages.callback(cog, interaction, 개수=10, 기억초기화=True)
 
     bot_msg_1.delete.assert_awaited_once()
     bot_msg_2.delete.assert_awaited_once()
@@ -255,17 +255,48 @@ async def test_clean_dm_messages_deletes_only_bot_messages_and_resets_history():
 
 
 @pytest.mark.asyncio
-async def test_clean_dm_messages_rejects_guild_channel():
+async def test_clean_bot_messages_in_guild_requires_manage_messages_or_owner(monkeypatch):
+    monkeypatch.setenv("OWNER_DISCORD_ID", "42")
     cog = BotSettingsCog(MagicMock())
-    interaction = SimpleNamespace(
+
+    # 일반 멤버(권한 없음) 차단
+    no_perm_channel = SimpleNamespace(
+        id=2,
+        permissions_for=lambda _u: SimpleNamespace(manage_messages=False),
+        history=AsyncMock(),
+    )
+    guest_interaction = SimpleNamespace(
         guild=SimpleNamespace(id=1),
-        channel=SimpleNamespace(id=2),
+        channel=no_perm_channel,
         user=SimpleNamespace(id=111),
+        client=SimpleNamespace(user=SimpleNamespace(id=999)),
         response=SimpleNamespace(send_message=AsyncMock()),
     )
+    await cog.clean_bot_messages.callback(cog, guest_interaction, 개수=5, 기억초기화=False)
+    assert "메시지 관리 권한" in guest_interaction.response.send_message.await_args.args[0]
 
-    await cog.clean_dm_messages.callback(cog, interaction, 개수=5, 기억초기화=False)
-    assert "DM에서만" in interaction.response.send_message.await_args.args[0]
+    # 권한 있는 관리자는 서버 채널에서도 삭제 가능
+    bot_msg = SimpleNamespace(author=SimpleNamespace(id=999), delete=AsyncMock())
+
+    async def fake_history(limit=60):
+        yield bot_msg
+
+    mod_channel = SimpleNamespace(
+        id=2,
+        permissions_for=lambda _u: SimpleNamespace(manage_messages=True),
+        history=fake_history,
+    )
+    mod_interaction = SimpleNamespace(
+        guild=SimpleNamespace(id=1),
+        channel=mod_channel,
+        user=SimpleNamespace(id=222),
+        client=SimpleNamespace(user=SimpleNamespace(id=999)),
+        response=SimpleNamespace(defer=AsyncMock(), send_message=AsyncMock()),
+        followup=SimpleNamespace(send=AsyncMock()),
+    )
+    await cog.clean_bot_messages.callback(cog, mod_interaction, 개수=5, 기억초기화=False)
+    bot_msg.delete.assert_awaited_once()
+    assert "1개" in mod_interaction.followup.send.await_args.args[0]
 
 
 @pytest.mark.asyncio
