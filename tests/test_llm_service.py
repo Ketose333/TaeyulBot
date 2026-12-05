@@ -356,6 +356,64 @@ def test_image_generation_flag_defaults_off(monkeypatch, value, expected):
     assert is_image_generation_enabled() is expected
 
 
+@pytest.mark.asyncio
+@pytest.mark.parametrize("author_id, expect_agent_tools", [("42", True), ("7", False)])
+async def test_agent_tools_are_owner_only(tmp_path, monkeypatch, author_id, expect_agent_tools):
+    monkeypatch.setattr("app.utils.memory_tool.MEMORY_PATH", str(tmp_path / "MEMORY.md"))
+    with patch("app.services.llm_service.LLMService.__init__", lambda self: None):
+        svc = LLMService()
+        svc.history_file_path = str(tmp_path / "chat_history.json")
+        svc.locks = {}
+        svc.gemini_api_key = ""
+        svc.groq_api_key = ""
+        svc.owner_discord_id = "42"
+        svc.owner_context_prompt = ""
+        svc.groq_llm = None
+        svc.gemini_llm = MagicMock()
+        bound_names = []
+
+        def bind_tools(tools):
+            bound_names.extend(t.name for t in tools)
+            return svc.gemini_llm
+
+        async def ainvoke(*args, **kwargs):
+            response = MagicMock()
+            response.content = "ok"
+            response.tool_calls = None
+            return response
+
+        svc.gemini_llm.bind_tools = bind_tools
+        svc.gemini_llm.ainvoke = ainvoke
+        reply, _ = await svc.generate_response("123", "hi", author_id=author_id, is_direct_address=True)
+
+    assert reply == "ok"
+    agent_tools = {"remember", "forget_memory", "schedule_reminder", "list_reminders",
+                   "cancel_reminder", "load_skill", "read_file"}
+    if expect_agent_tools:
+        assert agent_tools <= set(bound_names)
+    else:
+        assert not agent_tools & set(bound_names)
+    with patch("app.services.llm_service.LLMService.__init__", lambda self: None):
+        svc = LLMService()
+        svc.history_file_path = str(tmp_path / "chat_history.json")
+        svc.locks = {}
+        svc.gemini_api_key = ""
+        svc.groq_api_key = ""
+        svc.owner_discord_id = "42"
+        svc.owner_context_prompt = ""
+    with patch("app.services.llm_service.LLMService.__init__", lambda self: None):
+        svc = LLMService()
+        svc.history_file_path = str(tmp_path / "chat_history.json")
+        svc.locks = {}
+        svc.gemini_api_key = ""
+        svc.groq_api_key = ""
+        svc.owner_discord_id = "42"
+        svc.groq_llm = None
+        svc.gemini_llm = MagicMock()
+
+
 @pytest.mark.parametrize("value, expected", [
     monkeypatch.delenv("GEMINI_MODEL", raising=False)
     monkeypatch.delenv("GROQ_MODEL", raising=False)
+    with patch("app.services.llm_service.LLMService.__init__", lambda self: None):
+        svc = LLMService()
