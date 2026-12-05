@@ -45,5 +45,10 @@ def get_gemini_tts_model() -> str:
     return _env_or_default("GEMINI_TTS_MODEL", DEFAULT_GEMINI_TTS_MODEL)
 
 
+def is_image_generation_enabled() -> bool:
+    """이미지 생성 도구 노출 여부. Gemini 무료 티어 이미지 모델 쿼터가 0이라 기본값은 꺼짐."""
+    return os.getenv("ENABLE_IMAGE_GENERATION", "").strip().lower() in {"1", "true", "yes", "on"}
+
+
 def get_rp_safety_style() -> str:
     return (os.getenv("RP_SAFETY_STYLE", "default") or "default").strip().lower()

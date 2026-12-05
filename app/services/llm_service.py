@@ -15,6 +15,7 @@ from app.config import (
     OWNER_DISCORD_ID,
     get_gemini_model,
     get_groq_model,
+    is_image_generation_enabled,
 )
 from app.utils.file_tool import FS_TOOLS
 from app.utils.media_tools import MediaSink, make_media_tools
@@ -188,6 +189,7 @@ class LLMService:
         # 파일시스템 도구(FS_TOOLS)는 owner 세션에서만, 이미지/음성 생성 도구는
         # 게이팅 없이 전체 유저에게 항상 노출한다.
         tools = list(FS_TOOLS) if allow_fs_tools else []
+        tools += make_media_tools(media_sink, self.gemini_api_key, include_image=is_image_generation_enabled())
         tools_by_name = {t.name: t for t in tools}
 
         bound = eng_instance.bind_tools(tools)

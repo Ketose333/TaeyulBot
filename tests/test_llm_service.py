@@ -343,7 +343,19 @@ async def test_llm_service_reset_history():
             assert len(svc._load_history_unsafe("session-reset")) == 0
 
 
+@pytest.mark.parametrize("value, expected", [
+    (None, False), ("", False), ("false", False), ("0", False),
+    ("true", True), ("1", True), (" YES ", True), ("on", True),
+])
+def test_image_generation_flag_defaults_off(monkeypatch, value, expected):
+    from app.config import is_image_generation_enabled
+    if value is None:
+        monkeypatch.delenv("ENABLE_IMAGE_GENERATION", raising=False)
+    else:
+        monkeypatch.setenv("ENABLE_IMAGE_GENERATION", value)
+    assert is_image_generation_enabled() is expected
 
 
+@pytest.mark.parametrize("value, expected", [
     monkeypatch.delenv("GEMINI_MODEL", raising=False)
     monkeypatch.delenv("GROQ_MODEL", raising=False)
