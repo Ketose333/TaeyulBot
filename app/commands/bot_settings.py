@@ -4,6 +4,14 @@ import discord
 from discord import app_commands
 from discord.ext import commands
 
+from app.config import (
+    LLM_TIMEOUT_SECONDS,
+    MODEL_CATALOG,
+    get_gemini_model,
+    get_groq_model,
+    model_label,
+    resolve_model_choice,
+)
 
 
 class BotSettingsCog(commands.Cog):
@@ -89,7 +97,11 @@ class BotSettingsCog(commands.Cog):
             f"🔮 **AI 생각 수준이 변경되었습니다!**\n현재 채널의 설정: **{temp_name_map[수준]}**"
         )
 
+    @app_commands.command(
+        name="모델선정",
+    )
     @app_commands.choices(모델=[
+        app_commands.Choice(name=label, value=f"{provider}:{model}") for provider, model, label in MODEL_CATALOG
     ])
     @app_commands.allowed_installs(guilds=True, users=True)
     @app_commands.allowed_contexts(guilds=True, dms=True, private_channels=True)
@@ -110,8 +122,12 @@ class BotSettingsCog(commands.Cog):
         from app.utils.channel_settings import set_channel_setting
 
         channel_id = interaction.channel.id
+        provider, model_id = resolve_model_choice(모델)
+        set_channel_setting(channel_id, "model", f"{provider}:{model_id}")
 
+        fallback = f"Gemini `{get_gemini_model()}`" if provider == "groq" else f"Groq `{get_groq_model()}`"
         await interaction.response.send_message(
+            f"🔮 **주력 AI 모델이 변경되었습니다!**\n현재 채널: **{model_label(provider, model_id)}**\n"
         )
 
 
