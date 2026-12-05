@@ -129,3 +129,19 @@ async def test_palette_heart_button_renders_heart_png():
     args, kwargs = interaction.followup.send.await_args
     assert "112233_heart" in args[0]
     assert kwargs["file"].filename == "112233_heart.png"
+
+
+@pytest.mark.asyncio
+async def test_palette_heart_view_matches_extracted_color_count():
+    colors8 = [f"#{i:02X}{i:02X}{i:02X}" for i in range(10, 90, 10)]
+    view8 = PaletteHeartView(colors8)
+    assert len(view8.children) == 8
+    assert [b.row for b in view8.children] == [0, 0, 0, 0, 1, 1, 1, 1]
+
+    view6 = PaletteHeartView(colors8[:6])
+    assert len(view6.children) == 6
+    assert [b.row for b in view6.children] == [0, 0, 0, 1, 1, 1]
+
+    view3 = PaletteHeartView(colors8[:3])
+    assert len(view3.children) == 3
+    assert [b.row for b in view3.children] == [0, 0, 0]
