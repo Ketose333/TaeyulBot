@@ -35,9 +35,36 @@ def test_serialization():
     assert deserialized_ai.content == "world"
 
 
+def test_gemini_engine_uses_default_model_and_env_override(monkeypatch):
     svc = LLMService.__new__(LLMService)
+    svc.gemini_api_key = "test-gemini"
+    monkeypatch.delenv("GEMINI_MODEL", raising=False)
+
+    with patch("app.services.llm_service.ChatGoogleGenerativeAI") as mock_chat_gemini:
+        engine = svc._get_llm_engine("gemini", 0.5)
+
+    assert engine is mock_chat_gemini.return_value
+    mock_chat_gemini.assert_called_once_with(
+        model="gemini-3.8-flash",
+        google_api_key="test-gemini",
+        temperature=0.5,
+    )
+
+    monkeypatch.setenv("GEMINI_MODEL", "gemini-4-hydrogen")
+    with patch("app.services.llm_service.ChatGoogleGenerativeAI") as mock_chat_gemini:
+        svc._get_llm_engine("gemini", 0.3)
+
+    mock_chat_gemini.assert_called_once_with(
+        model="gemini-4-hydrogen",
+        google_api_key="test-gemini",
+        temperature=0.3,
+    )
+
+
+def test_groq_engine_uses_gpt_oss_120b_with_requested_temperature(monkeypatch):
     svc = LLMService.__new__(LLMService)
     svc.groq_api_key = "test"
+    monkeypatch.delenv("GROQ_MODEL", raising=False)
 
     with patch("app.services.llm_service.ChatGroq") as mock_chat_groq:
         engine = svc._get_llm_engine("groq", 0.25)
@@ -49,8 +76,16 @@ def test_serialization():
         temperature=0.25,
     )
 
+    monkeypatch.setenv("GROQ_MODEL", "llama-3.3-70b-versatile")
     with patch("app.services.llm_service.ChatGroq") as mock_chat_groq:
+        svc._get_llm_engine("groq", 0.1)
+
     mock_chat_groq.assert_called_once_with(
+        model="llama-3.3-70b-versatile",
+        groq_api_key="test",
+        temperature=0.1,
+    )
+
 @pytest.mark.asyncio
 async def test_llm_service_fallback_behavior():
     with tempfile.TemporaryDirectory() as tmpdir:
@@ -310,3 +345,5 @@ async def test_llm_service_reset_history():
 
 
 
+    monkeypatch.delenv("GEMINI_MODEL", raising=False)
+    monkeypatch.delenv("GROQ_MODEL", raising=False)
