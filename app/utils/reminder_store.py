@@ -1,0 +1,137 @@
+"""예약·반복 알림 저장소와 도구.
+
+시각은 모두 한국시간(KST, UTC+9, 서머타임 없음)으로 해석한다. 저장소는 data/reminders.json
+(Git 제외)이며 재시작 후에도 유지된다. 발송은 app/services/reminder_scheduler.py가 담당한다.
+"""
+import os
+import re
+import threading
+import uuid
+from datetime import datetime, timedelta, timezone
+
+from langchain_core.tools import tool
+
+from app.utils.json_store import atomic_write_json, read_json
+
+KST = timezone(timedelta(hours=9))
+REMINDERS_PATH = os.path.realpath(
+    os.path.join(os.path.dirname(__file__), "..", "..", "data", "reminders.json")
+)
+MAX_REMINDERS = 50
+MAX_MESSAGE_CHARS = 500
+_lock = threading.Lock()
+
+_RELATIVE = re.compile(r"^\+(\d+)\s*(m|min|분|h|시간|d|일)$")
+_UNIT_MINUTES = {"m": 1, "min": 1, "분": 1, "h": 60, "시간": 60, "d": 1440, "일": 1440}
+
+
+def parse_when(when: str, now: datetime) -> tuple[datetime, str]:
+    """`+30m`·`+2h`·`HH:MM`·`YYYY-MM-DD HH:MM`을 KST 시각으로 바꾼다. (due, daily_time)을 돌려준다."""
+    text = (when or "").strip()
+    rel = _RELATIVE.match(text)
+    if rel:
+    m = re.fullmatch(r"(\d{1,2}):(\d{2})", text)
+    if m:
+        hour, minute = int(m.group(1)), int(m.group(2))
+        if hour > 23 or minute > 59:
+            raise ValueError("시각은 00:00~23:59 범위여야 합니다.")
+        due = now.replace(hour=hour, minute=minute, second=0, microsecond=0)
+        if due <= now:
+            due += timedelta(days=1)
+        return due, f"{hour:02d}:{minute:02d}"
+    try:
+        due = datetime.strptime(text, "%Y-%m-%d %H:%M").replace(tzinfo=KST)
+    except ValueError:
+        raise ValueError("시각 형식은 +30m, +2h, HH:MM, YYYY-MM-DD HH:MM 중 하나여야 합니다.") from None
+    if due <= now:
+        raise ValueError("이미 지난 시각입니다.")
+    return due, f"{due.hour:02d}:{due.minute:02d}"
+
+
+def _load(path: str) -> list[dict]:
+    return read_json(path, default={"items": []}).get("items", [])
+
+
+def _save(items: list[dict], path: str) -> None:
+    atomic_write_json(path, {"items": items})
+
+
+def add_reminder(channel_id: int, message: str, when: str, repeat_daily: bool = False,
+    path = path or REMINDERS_PATH
+    now = now or datetime.now(KST)
+    message = (message or "").strip()
+    if not message:
+        return "알림 내용이 비어 있습니다."
+    if len(message) > MAX_MESSAGE_CHARS:
+        return f"알림 내용은 {MAX_MESSAGE_CHARS}자 이하로 줄여 주세요."
+    try:
+        due, daily_time = parse_when(when, now)
+    except ValueError as e:
+        return str(e)
+    if repeat_daily and not daily_time:
+        return "매일 반복 알림은 HH:MM 형식의 시각이 필요합니다."
+    with _lock:
+        items = _load(path)
+        if len(items) >= MAX_REMINDERS:
+            return f"알림은 최대 {MAX_REMINDERS}개까지 등록할 수 있습니다."
+        item = {
+            "id": uuid.uuid4().hex[:6],
+            "channel_id": int(channel_id),
+            "message": message,
+            "due_at": due.isoformat(),
+            "daily_time": daily_time if repeat_daily else "",
+        }
+        items.append(item)
+        _save(items, path)
+    kind = f"매일 {daily_time}" if repeat_daily else due.strftime("%Y-%m-%d %H:%M")
+
+
+def list_reminders_text(channel_id: int = None, path: str = None) -> str:
+    items = _load(path or REMINDERS_PATH)
+    if channel_id is not None:
+    if not items:
+        return "등록된 알림이 없습니다."
+    lines = []
+    for i in sorted(items, key=lambda x: x["due_at"]):
+        kind = f"매일 {i['daily_time']}" if i["daily_time"] else datetime.fromisoformat(i["due_at"]).strftime("%Y-%m-%d %H:%M")
+        lines.append(f"[{i['id']}] {kind} — {i['message']}")
+    return "\n".join(lines)
+
+
+def remove_reminder(reminder_id: str, path: str = None) -> str:
+    path = path or REMINDERS_PATH
+    with _lock:
+        items = _load(path)
+        kept = [i for i in items if i["id"] != reminder_id.strip()]
+        if len(kept) == len(items):
+            return f"알림 [{reminder_id}]을 찾지 못했습니다."
+        _save(kept, path)
+    return f"알림 [{reminder_id}]을 취소했습니다."
+
+
+    items = _load(path or REMINDERS_PATH)
+    path = path or REMINDERS_PATH
+    with _lock:
+        items = _load(path)
+        for item in items:
+                kept.append(item)
+                continue
+
+
+def pop_due(now: datetime, path: str = None) -> list[dict]:
+    return due
+
+
+
+    @tool
+
+    @tool
+    def list_reminders() -> str:
+        return list_reminders_text(channel_id)
+
+    @tool
+    def cancel_reminder(reminder_id: str) -> str:
+        """알림 ID로 예약된 알림을 취소한다."""
+        return remove_reminder(reminder_id)
+
+    return [schedule_reminder, list_reminders, cancel_reminder]

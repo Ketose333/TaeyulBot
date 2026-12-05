@@ -11,3 +11,7 @@ data/chat_history.json
 data/channel_settings.json
 .claude/
 .serena/
+# 에이전트 런타임 데이터(봇이 서버에서 직접 기록)
+data/memory/
+data/reminders.json
+data/workspace/
