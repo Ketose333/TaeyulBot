@@ -20,8 +20,8 @@ _MAX_URL_IMAGE_BYTES = 8_000_000
 
 
 class _HeartColorButton(discord.ui.Button):
-    def __init__(self, hex_code: str) -> None:
-        super().__init__(label=f"♥ {hex_code}", style=discord.ButtonStyle.secondary)
+    def __init__(self, hex_code: str, *, row: int = 0) -> None:
+        super().__init__(label=f"♥ {hex_code}", style=discord.ButtonStyle.secondary, row=row)
         self.hex_code = hex_code
 
     async def callback(self, interaction: discord.Interaction) -> None:
@@ -42,12 +42,14 @@ class _HeartColorButton(discord.ui.Button):
 
 
 class PaletteHeartView(discord.ui.View):
-    """추출된 색상으로 바로 하트 이모지를 만들 수 있는 버튼 뷰."""
+    """추출된 색상 수에 맞춰 하트 이모지 버튼을 배치하는 뷰."""
 
     def __init__(self, hex_colors: list[str]) -> None:
         super().__init__(timeout=300)
-        for hex_code in hex_colors[:5]:
-            self.add_item(_HeartColorButton(hex_code))
+        colors = hex_colors[:25]
+        per_row = 5 if len(colors) <= 5 else min(5, (len(colors) + 1) // 2)
+        for idx, hex_code in enumerate(colors):
+            self.add_item(_HeartColorButton(hex_code, row=idx // per_row))
 
 
 class PaletteCog(commands.Cog):
