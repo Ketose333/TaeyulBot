@@ -57,6 +57,19 @@ Discord 별자리 운세 봇. 오늘의 12별자리 순위·운세·월간 통�
 미등록 상대에게 궁합을 요청하면 상대가 별자리 선택 또는 생일 입력 후 같은 메시지에서 결과를 확인할 수 있습니다.
 User-Installable App — 서버 없이 DM에서도 사용 가능.
 
+### 오너 전용 에이전트 기능 (`OWNER_DISCORD_ID` 대화에서만)
+
+명령어 없이 대화로 요청하면 봇이 도구를 골라 실행합니다.
+
+| 기능 | 예시 요청 | 저장 위치 (Git 제외) |
+|---|---|---|
+| 스킬 (`load_skill`) | `skills/<이름>/SKILL.md` 지침을 필요할 때 불러와 따름 | `skills/` (Git 추적) |
+| 작업 파일 (`read_file`·`write_file`·`edit_file`) | "workspace에 메모 파일 만들어줘" | `data/workspace/` |
+
+- 오너 세션은 한 응답에서 도구를 최대 8번까지 이어 호출합니다(다른 사용자는 4번, 미디어 도구만).
+- `app/persona/MEMORY.md`는 사람이 고치는 원문이고, 봇이 남기는 기억은 런타임 파일에 따로 쌓여 `git pull` 배포와 충돌하지 않습니다.
+- 스킬 추가: `skills/<소문자-kebab>/SKILL.md`를 만들고 frontmatter에 `name`(폴더명과 동일)·`description`·`owner_only`(기본 `true`)를 적습니다.
+
 <p align="right">(<a href="#readme-top">맨 위로</a>)</p>
 
 ---
@@ -284,10 +297,13 @@ TaeyulBot/
 │   ├── services/
 │   │   ├── llm_service.py       # Gemini/Groq 이중화 대화·도구 호출·RP 판정
 │   │   ├── chat_orchestrator.py # 메시지 라우팅·멘션/자유대화 제어
+│   │   ├── reminder_scheduler.py # 예약·반복 알림 발송 루프
 │   │   ├── horoscope_service.py # 운세 생성·캐싱
 │   │   ├── stats_service.py     # 월간 통계 집계
 │   │   └── ranking_service.py   # 일일 순위 생성
 │   ├── persona/                 # 페르소나 프롬프트(SOUL/IDENTITY/EMOTION 등)
+│   └── utils/                   # 사주 엔진, 차트, Gemini 미디어, 채널·RP 저장소, 기억·알림·스킬 도구
+├── skills/                      # 에이전트 스킬 지침(SKILL.md)
 ├── tests/                       # 단위·명령어·LLM·미디어 테스트
 ├── .env.example
 └── requirements.txt
