@@ -21,6 +21,7 @@ MAX_COMMANDS = 50
 MAX_DESCRIPTION = 200
 HELLO_TIMEOUT = 10
 MAX_MESSAGE_BYTES = 64 * 1024
+# PC 실행기의 명령별 상한(pc_runner.MAX_TIMEOUT=180초)보다 약간 길게. 대기 중엔 해당 채널 대화가 줄을 선다.
 
 
 class RunnerUnavailable(RuntimeError):
@@ -33,6 +34,8 @@ class RunnerHub:
         self.port = port
         self._ws: web.WebSocketResponse | None = None
         self._commands: dict[str, dict] = {}
+        # job_id -> (요청을 보낸 연결, 결과 future). 연결이 끊기거나 교체되면 그 연결의 대기분만 실패 처리한다.
+        self._pending: dict[str, tuple[web.WebSocketResponse, asyncio.Future]] = {}
         self._runner: web.AppRunner | None = None
         self._lock = asyncio.Lock()
 
@@ -85,6 +88,8 @@ class RunnerHub:
         await ws.prepare(request)
         try:
             hello = await asyncio.wait_for(ws.receive_json(), HELLO_TIMEOUT)
+            if not isinstance(hello, dict):
+                raise ValueError("hello는 JSON 객체여야 합니다.")
                 log.warning("PC 실행기 인증 실패")
                 await ws.close(code=4401, message=b"unauthorized")
                 return ws
@@ -95,7 +100,11 @@ class RunnerHub:
             return ws
 
         async with self._lock:
+            old = self._ws
             self._ws, self._commands = ws, commands
+            if old is not None and not old.closed:
+                self._fail_pending(old, "PC 실행기가 새 연결로 교체됐습니다.")
+                await old.close(code=4409, message=b"replaced")
         await ws.send_json({"type": "welcome"})
         log.info("PC 실행기 연결: 명령 %d개", len(commands))
 
@@ -107,24 +116,38 @@ class RunnerHub:
                     data = json.loads(msg.data)
                 except json.JSONDecodeError:
                     continue
+                if not isinstance(data, dict) or data.get("type") != "result":
+                    continue
+                owner_ws, fut = self._pending.get(str(data.get("id")), (None, None))
+                if fut is not None and owner_ws is ws and not fut.done():
                     fut.set_result({
                         "exit_code": data.get("exit_code"),
                         "output": str(data.get("output", ""))[:4000],
                     })
         finally:
+            self._fail_pending(ws, "PC 실행기 연결이 끊겼습니다.")
             if self._ws is ws:
                 self._ws, self._commands = None, {}
             log.info("PC 실행기 연결 종료")
         return ws
 
+    def _fail_pending(self, ws: web.WebSocketResponse, reason: str) -> None:
+        for owner_ws, fut in list(self._pending.values()):
+            if owner_ws is ws and not fut.done():
+                fut.set_exception(RunnerUnavailable(reason))
+
     # --- 실행 요청 -------------------------------------------------------------
+    async def run(self, name: str, arg: str = "", timeout: float = RUN_TIMEOUT) -> dict:
         if not self.connected:
             raise RunnerUnavailable("PC 실행기가 연결돼 있지 않습니다.")
         if name not in self._commands:
             raise RunnerUnavailable(f"허용 목록에 없는 명령입니다: {name}")
         job_id = uuid.uuid4().hex
         fut = asyncio.get_running_loop().create_future()
+        ws = self._ws
+        self._pending[job_id] = (ws, fut)
         try:
+            await ws.send_json({"type": "run", "id": job_id, "command": name, "arg": arg})
             return await asyncio.wait_for(fut, timeout)
         except asyncio.TimeoutError:
             raise RunnerUnavailable(f"{int(timeout)}초 안에 결과가 오지 않았습니다.") from None

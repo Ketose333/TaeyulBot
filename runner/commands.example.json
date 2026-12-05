@@ -12,6 +12,7 @@
       "argv": ["python", "tools/check_workspace.py"],
       "cwd": "E:/CAREER",
       "needs_approval": true,
+      "timeout": 180
     },
     "repo-status": {
       "description": "E:/CAREER/repos 아래 지정 저장소의 Git 상태 확인 (인자: 저장소 폴더명)",
