@@ -1,8 +1,8 @@
 import os
 
 
-DEFAULT_GEMINI_MODEL = "gemini-3.8-flash"
-DEFAULT_GEMINI_LITE_MODEL = "gemini-3.5-flash-lite"
+DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite"
+DEFAULT_GEMINI_LITE_MODEL = "gemini-3.1-flash-lite"
 DEFAULT_GROQ_MODEL = "openai/gpt-oss-120b"
 DEFAULT_GROQ_LITE_MODEL = "openai/gpt-oss-20b"
 DEFAULT_GEMINI_IMAGE_MODEL = "gemini-2.5-flash-image"
@@ -59,6 +59,8 @@ MODEL_CATALOG = [
 # 한 번 호출이 이 시간을 넘거나 실패하면 재시도 없이 다음 폴백으로 넘어간다.
 LLM_TIMEOUT_SECONDS = 30
 LLM_AGENT_TIMEOUT_SECONDS = 55
+RP_JUDGE_TIMEOUT_SECONDS = 6
+MODEL_COOLDOWN_SECONDS = 180
 LLM_MAX_RETRIES = 1       # langchain-google-genai: 1 = 재시도 없음(0은 SDK 기본값 6회)
 GROQ_MAX_RETRIES = 0      # langchain-groq(OpenAI 방식): 0 = 재시도 없음
 
@@ -96,6 +98,13 @@ def resolve_model_choice(value: str) -> tuple[str, str]:
     if provider == "groq":
         return "groq", get_groq_model()
     return "gemini", get_gemini_model()
+
+
+def model_display_name(provider: str, model: str) -> str:
+    for p, m, label in MODEL_CATALOG:
+        if p == provider and m == model:
+            return label
+    return model
 
 
 def model_label(provider: str, model: str) -> str:

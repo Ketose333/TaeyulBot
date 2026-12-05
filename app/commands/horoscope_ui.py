@@ -98,7 +98,7 @@ async def _get_registered_sign_or_reply(interaction: discord.Interaction) -> str
 
 async def _send_interaction_error(
     interaction: discord.Interaction,
-    message: str = "처리 중 오류가 발생했습니다. 잠시 후 다시 시도해주세요.",
+    message: str = "처리 중 오류가 발생했습니다.\n잠시 후 다시 시도해주세요.",
     *,
     error: BaseException | None = None,
     context: str = "명령어 처리 오류",
@@ -123,7 +123,7 @@ async def _complete_compatibility_request(
     request_ids = _compatibility_request_ids(message) if message else None
     if not message or not request_ids:
         await interaction.response.send_message(
-            "궁합 요청 정보를 찾을 수 없습니다. `/궁합`으로 다시 요청해주세요.",
+            "궁합 요청 정보를 찾을 수 없습니다.\n`/궁합`으로 다시 요청해주세요.",
             ephemeral=True,
         )
         return
@@ -139,7 +139,7 @@ async def _complete_compatibility_request(
     requester_sign = get_zodiac(requester_id)
     if not requester_sign:
         await interaction.response.send_message(
-            "요청자의 별자리 정보를 찾을 수 없습니다. `/궁합`으로 다시 요청해주세요.",
+            "요청자의 별자리 정보가 없습니다.\n`/궁합`으로 다시 요청해주세요.",
             ephemeral=True,
         )
         return
@@ -255,7 +255,7 @@ class OtherUserSelect(discord.ui.UserSelect):
             await _send_stats(interaction, sign, user=target, edit=True)
             if is_bot:
                 await interaction.followup.send(
-                    "🤖 *저 한태율이에요! 6월 12일생 ♊ 쌍둥이자리입니다.*", ephemeral=True
+                    "🤖 *한태율이에요! 6월 12일생 ♊ 쌍둥이자리입니다.*", ephemeral=True
                 )
         except Exception as exc:
             log.exception("다른 이용자 통계 처리 실패: user_id=%s", target.id)
@@ -391,7 +391,7 @@ class CompatibilityBirthdayButton(discord.ui.Button):
         request_ids = _compatibility_request_ids(message) if message else None
         if not message or not request_ids:
             await interaction.response.send_message(
-                "궁합 요청 정보를 찾을 수 없습니다. `/궁합`으로 다시 요청해주세요.",
+                "궁합 요청 정보를 찾을 수 없습니다.\n`/궁합`으로 다시 요청해주세요.",
                 ephemeral=True,
             )
             return
@@ -421,7 +421,7 @@ class JalButton(discord.ui.Button):
             await interaction.response.defer()
         else:
             await interaction.response.send_message(
-                "이미지 파일이 없습니다. `assets/jalsalge.png` 또는 `assets/jalgage.png`를 추가해주세요.",
+                "이미지 파일이 없습니다.\nassets 폴더의 PNG를 확인해주세요.",
                 ephemeral=True,
             )
 

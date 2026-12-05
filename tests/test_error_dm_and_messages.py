@@ -100,7 +100,7 @@ async def test_handle_message_sends_error_detail_dm_to_owner_and_keeps_channel_c
 
     await handle_message(bot, message, is_dm=False, is_mentioned=True)
 
-    message.reply.assert_awaited_once_with("❌ LLM 응답 중 오류가 발생했어요. 잠시 후 다시 시도해 주세요.")
+    message.reply.assert_awaited_once_with("❌ LLM 응답 중 오류가 발생했어요.")
     author.send.assert_awaited_once()
     dm_text = author.send.await_args.args[0]
     assert "LLM 응답 오류" in dm_text
@@ -186,3 +186,60 @@ async def test_model_selection_reply_is_concise_without_fallback_notice(tmp_path
     assert "Gemini 3.8 Flash" in sent
     assert "전환됩니다" not in sent
     assert "30초" not in sent
+
+
+def test_hardcoded_user_messages_fit_mobile_line_width():
+    """하드코딩된 봇 메시지는 모바일 한 줄(한글 전각 26자 폭)을 넘지 않아야 한다."""
+    import ast
+    import unicodedata
+    from pathlib import Path
+
+    max_width = 26.0
+
+    def display_width(text: str) -> float:
+        clean = text.replace("**", "").replace("*", "").replace("`", "")
+        return sum(1.0 if unicodedata.east_asian_width(ch) in ("W", "F") else 0.55 for ch in clean)
+
+    send_methods = {"send_message", "send", "reply", "_send_interaction_error"}
+    targets = [
+        "app/commands/bot_settings.py",
+        "app/commands/emoji.py",
+        "app/commands/horoscope.py",
+        "app/commands/horoscope_ui.py",
+        "app/commands/roleplay.py",
+        "app/services/chat_orchestrator.py",
+    ]
+    root = Path(__file__).resolve().parent.parent
+    violations = []
+    for rel in targets:
+        tree = ast.parse((root / rel).read_text(encoding="utf-8"))
+        for node in ast.walk(tree):
+            if not isinstance(node, ast.Call):
+                continue
+            fn_name = node.func.attr if isinstance(node.func, ast.Attribute) else getattr(node.func, "id", "")
+            if fn_name not in send_methods:
+                continue
+            for arg in list(node.args) + [kw.value for kw in node.keywords if kw.arg in ("content", "message")]:
+                if isinstance(arg, ast.Constant) and isinstance(arg.value, str):
+                    for line in arg.value.splitlines():
+                        w = display_width(line)
+                        if w > max_width:
+                            violations.append(f"{rel}:{arg.lineno} (w={w:.1f}): {line}")
+
+    # 비오너 안전 오류 DM 문구도 함께 검증
+    from app.utils.error_dm import _classify_safe_error
+    for exc in (TimeoutError("504"), RuntimeError("429"), RuntimeError("503"), RuntimeError("other")):
+        for line in _classify_safe_error(exc).splitlines():
+            w = display_width(line)
+            if w > max_width:
+                violations.append(f"error_dm._classify_safe_error (w={w:.1f}): {line}")
+
+    # /모델선정 13개 모델 전체 출력 폭 검증
+    from app.config import MODEL_CATALOG, model_display_name
+    for provider, model_id, _label in MODEL_CATALOG:
+        line = f"🔮 **모델:** **{model_display_name(provider, model_id)}**"
+        w = display_width(line)
+        if w > max_width:
+            violations.append(f"/모델선정 {provider}:{model_id} (w={w:.1f}): {line}")
+
+    assert violations == []

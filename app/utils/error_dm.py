@@ -78,12 +78,12 @@ def _classify_safe_error(exc: BaseException) -> str:
     """비오너 사용자에게 노출해도 안전한 오류 분류 요약을 반환한다."""
     text = f"{type(exc).__name__} {exc}".lower()
     if isinstance(exc, TimeoutError) or any(k in text for k in ("timeout", "timed out", "deadline", "504")):
-        return "외부 서비스 응답 시간이 초과되었습니다. 잠시 후 다시 시도해 주세요."
+        return "응답 시간이 초과되었습니다.\n잠시 후 다시 시도해 주세요."
     if any(k in text for k in ("429", "rate_limit", "rate limit", "quota", "resource_exhausted")):
-        return "요청 한도를 초과했습니다. 잠시 후 다시 시도해 주세요."
+        return "요청 한도를 초과했습니다.\n잠시 후 다시 시도해 주세요."
     if any(k in text for k in ("500", "502", "503", "unavailable", "overloaded")):
-        return "외부 서비스가 일시적으로 불안정합니다. 잠시 후 다시 시도해 주세요."
-    return "일시적인 내부 오류가 발생했습니다. 잠시 후 다시 시도해 주세요."
+        return "외부 서비스가 일시적으로 불안정합니다.\n잠시 후 다시 시도해 주세요."
+    return "일시적인 내부 오류가 발생했습니다.\n잠시 후 다시 시도해 주세요."
 
 
 def format_error_detail(context: str, exc: BaseException, *, limit: int = _MAX_DETAIL_LEN) -> str:

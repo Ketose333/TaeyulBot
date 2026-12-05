@@ -7,7 +7,7 @@
 | 항목 | 값 |
 | --- | --- |
 | 런타임 | Python 3.10, discord.py |
-| LLM | Gemini 기본/폴백(`GEMINI_MODEL`, 기본 `gemini-3.8-flash`) + Groq(`GROQ_MODEL`, 기본 `openai/gpt-oss-120b`) |
+| LLM | Gemini 기본/폴백(`GEMINI_MODEL`, 기본 `gemini-3.5-flash-lite`) + Groq(`GROQ_MODEL`, 기본 `openai/gpt-oss-120b`) |
 | LLM 오케스트레이션 | LangChain, owner-only 파일·기억·알림 도구, `skills/` 스킬 로더 |
 | 자동 검증 | PR마다 pytest와 값 비출력 시크릿 스캔 |
 | 운영 | Oracle Cloud VM, systemd `taeyulbot`, 배포 브랜치 `main`, 무료 Gemini 프로젝트(`Gemini API Free`) 키 사용 |
@@ -15,7 +15,7 @@
 
 ## 마지막 작업 (2026-12-06)
 
-- 무료 티어 에이전트 안정화 및 관리 명령 추가: 컨텍스트 축소(일반 12턴·RP 20턴), 조건부 도구 바인딩, 타임아웃 분리(일반 30초·에이전트 55초), 3단계+OpenAI 호환 무료 폴백 풀(Cerebras·Mistral·OpenRouter·GitHub Models), `/정리`(채널·DM 봇 메시지 정리), 오너 전용 `/상태`.
+- 무료 티어 에이전트 안정화 및 관리 명령 추가: 기본 모델 `gemini-3.5-flash-lite` 전환, 모델 서킷 브레이커(3분 쿨다운), RP 판정기 경량화(6초 타임아웃), 컨텍스트 축소(일반 12턴·RP 20턴), 조건부 도구 바인딩, 타임아웃 분리(일반 30초·에이전트 55초), 3단계+OpenAI 호환 무료 폴백 풀(Cerebras·Mistral·OpenRouter·GitHub Models), `/정리`(채널·DM 봇 메시지 정리), 오너 전용 `/상태`, 하드코딩 메시지 모바일 한 줄 기준(26자 폭) 통일.
 - 오류 상세 DM 안내(`app/utils/error_dm.py`) 추가: 오너에게는 시크릿 마스킹된 상세 원인, 비오너에게는 안전 분류 요약만 DM 전송(DM 비허용 시 무시). `/모델선정` 폴백 부연 문구 등 봇 응답 문구 간소화.
 - Google AI Studio 프로젝트·키 대칭 정리(`Gemini API Free` / `Gemini Free Key`, `Gemini API Paid` / `Gemini Paid Key`) 및 로컬·운영 VM을 무료 키로 전환.
 - `README.md`를 `CAREER` 표준 골격(`docs/readme_standard.md`)에 맞춰 개편.

@@ -114,7 +114,7 @@ class RoleplayGroup(app_commands.Group):
         if sanitized:
             notice = ""
             if sanitized != 호칭.strip():
-                notice = " (허용되지 않는 문자는 제외했어.)"
+                notice = "\n(허용되지 않는 문자는 제외했어.)"
             await interaction.response.send_message(f"이제부터 '{sanitized}'라고 부를게.{notice}")
         else:
             await interaction.response.send_message("호칭 설정을 해제했어.")
