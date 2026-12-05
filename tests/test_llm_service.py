@@ -46,7 +46,7 @@ def test_gemini_engine_uses_default_model_and_env_override(monkeypatch):
 
     assert engine is mock_chat_gemini.return_value
     mock_chat_gemini.assert_called_once_with(
-        model="gemini-3.8-flash",
+        model="gemini-3.5-flash-lite",
         google_api_key="test-gemini",
         temperature=0.5,
         max_retries=1,
@@ -517,13 +517,13 @@ def test_model_catalog_fits_discord_limits():
 
 
 @pytest.mark.parametrize("value, expected", [
-    ("Gemini", ("gemini", "gemini-3.8-flash")),
+    ("Gemini", ("gemini", "gemini-3.5-flash-lite")),
     ("Groq", ("groq", "openai/gpt-oss-120b")),
     ("gemini:gemini-3.5-flash", ("gemini", "gemini-3.5-flash")),
     ("groq:qwen/qwen3.8-27b", ("groq", "qwen/qwen3.8-27b")),
-    ("gemini:not-in-catalog", ("gemini", "gemini-3.8-flash")),
+    ("gemini:not-in-catalog", ("gemini", "gemini-3.5-flash-lite")),
     ("groq:evil", ("groq", "openai/gpt-oss-120b")),
-    ("", ("gemini", "gemini-3.8-flash")),
+    ("", ("gemini", "gemini-3.5-flash-lite")),
 ])
 def test_resolve_model_choice(value, expected, monkeypatch):
     monkeypatch.delenv("GEMINI_MODEL", raising=False)

@@ -110,10 +110,52 @@ def test_build_engine_chain_includes_lite_and_openai_compat_fallbacks(monkeypatc
 
     names = [name for name, _ in chain]
     assert names[0] == "gemini:gemini-3.8-flash"
-    assert names[1] == "gemini:gemini-3.5-flash-lite"
-    assert names[2] == "groq:default"
+    assert names[1] == "gemini:gemini-3.1-flash-lite"
+    assert names[2] == "groq:openai/gpt-oss-120b"
     assert names[3].startswith("cerebras:")
     assert isinstance(chain[3][1], OpenAICompatChatClient)
+
+
+@pytest.mark.asyncio
+async def test_circuit_breaker_skips_cooled_down_model_and_falls_open_if_all_cooled():
+    with patch("app.services.llm_service.LLMService.__init__", lambda self: None):
+        svc = LLMService()
+        svc.cooldown_until = {}
+        svc._mark_cooldown("gemini:gemini-3.8-flash", seconds=120)
+
+        engines = [
+            ("gemini:gemini-3.8-flash", "eng1"),
+            ("gemini:gemini-3.1-flash-lite", "eng2"),
+        ]
+        filtered = svc._apply_cooldown_filter(engines)
+        assert [name for name, _ in filtered] == ["gemini:gemini-3.1-flash-lite"]
+
+        # 모든 엔진이 쿨다운 중이면 전체를 시도(fail-open)
+        svc._mark_cooldown("gemini:gemini-3.1-flash-lite", seconds=120)
+        filtered_all = svc._apply_cooldown_filter(engines)
+        assert [name for name, _ in filtered_all] == ["gemini:gemini-3.8-flash", "gemini:gemini-3.1-flash-lite"]
+
+
+@pytest.mark.asyncio
+async def test_rp_judge_uses_lightweight_model_with_short_timeout():
+    with patch("app.services.llm_service.LLMService.__init__", lambda self: None):
+        svc = LLMService()
+        svc.cooldown_until = {}
+        captured = []
+
+        class FakeJudge:
+            async def ainvoke(self, messages):
+                return SimpleNamespace(content="SKIP")
+
+        def fake_get_engine(prov, temp, model=None, timeout=30):
+            captured.append((prov, model, timeout))
+            return FakeJudge()
+
+        svc._get_llm_engine = fake_get_engine
+        skip = await svc._rp_should_skip_reply([], "철수", "영희야 밥 먹자")
+
+    assert skip is True
+    assert captured[0] == ("gemini", "gemini-3.5-flash-lite", 6)
 
 
 @pytest.mark.asyncio

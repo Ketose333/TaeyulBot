@@ -48,7 +48,7 @@
 ### 기술 스택
 
 - **언어·봇 프레임워크**: Python 3.10+, discord.py
-- **LLM·미디어**: LangChain, Google Gemini(`gemini-3.8-flash`, `gemini-2.5-flash-preview-tts`), Groq(`openai/gpt-oss-120b`), matplotlib, Pillow
+- **LLM·미디어**: LangChain, Google Gemini(`gemini-3.5-flash-lite`, `gemini-2.5-flash-preview-tts`), Groq(`openai/gpt-oss-120b`), matplotlib, Pillow
 - **운영·배포**: Oracle Cloud Free Tier (Ubuntu), systemd, pytest
 
 <p align="right">(<a href="#readme-top">맨 위로</a>)</p>
@@ -98,7 +98,7 @@ rm -f ~/.cache/matplotlib/fontlist-*.json
 | `GUILD_ID` | 선택 | 개발용 서버 ID. 지정하면 슬래시 명령을 해당 서버에 즉시 동기화 (미지정 시 글로벌 동기화) |
 | `GEMINI_API_KEY` | 선택 | Google Gemini API 키 (대화 기본/폴백 및 TTS) |
 | `GROQ_API_KEY` | 선택 | Groq API 키 (대화 선택/폴백 엔진) |
-| `GEMINI_MODEL` | 선택 | Gemini 기본 채팅 모델 ID (기본값: `gemini-3.8-flash`) |
+| `GEMINI_MODEL` | 선택 | Gemini 기본 채팅 모델 ID (기본값: `gemini-3.5-flash-lite`) |
 | `GROQ_MODEL` | 선택 | Groq 기본 채팅 모델 ID (기본값: `openai/gpt-oss-120b`) |
 | `GEMINI_TTS_MODEL` | 선택 | Gemini TTS 모델 ID (기본값: `gemini-2.5-flash-preview-tts`) |
 | `GEMINI_TTS_VOICE` | 선택 | Gemini TTS 보이스 이름 (기본값: `Fenrir`) |

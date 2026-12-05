@@ -76,7 +76,7 @@ class HoroscopeCog(commands.Cog):
             log.exception("오늘의 별자리 순위 처리 실패")
             await _send_interaction_error(
                 interaction,
-                "운세를 불러오지 못했습니다. 잠시 후 다시 시도해주세요.",
+                "운세를 불러오지 못했습니다.\n잠시 후 다시 시도해주세요.",
                 error=exc,
                 context="운세 순위 조회 오류",
             )
@@ -100,7 +100,7 @@ class HoroscopeCog(commands.Cog):
             별자리 = get_zodiac(interaction.user.id)
             if not 별자리:
                 await interaction.followup.send(
-                    "`/별자리`로 별자리를 먼저 등록하거나, 별자리를 직접 선택해주세요.",
+                    "`/별자리`로 등록하거나 별자리를 선택해주세요.",
                     ephemeral=True,
                 )
                 return
@@ -113,7 +113,7 @@ class HoroscopeCog(commands.Cog):
             log.exception("별자리 운세 커맨드 처리 실패: sign=%s", 별자리)
             await _send_interaction_error(
                 interaction,
-                "운세를 불러오지 못했습니다. 잠시 후 다시 시도해주세요.",
+                "운세를 불러오지 못했습니다.\n잠시 후 다시 시도해주세요.",
                 error=exc,
                 context="별자리 운세 조회 오류",
             )
@@ -135,7 +135,7 @@ class HoroscopeCog(commands.Cog):
             별자리 = get_zodiac(interaction.user.id)
             if not 별자리:
                 await interaction.response.send_message(
-                    "`/별자리`로 별자리를 먼저 등록하거나, 별자리를 직접 선택해주세요.",
+                    "`/별자리`로 등록하거나 별자리를 선택해주세요.",
                     ephemeral=True,
                 )
                 return
@@ -216,7 +216,7 @@ class HoroscopeCog(commands.Cog):
                     return
                 if interaction.guild is None:
                     await interaction.response.send_message(
-                        "미등록 상대에게 궁합을 요청하려면 함께 있는 서버 채널에서 사용해주세요.",
+                        "미등록 상대 궁합 요청은\n함께 있는 서버 채널에서 해주세요.",
                         ephemeral=True,
                     )
                     return
@@ -239,7 +239,7 @@ class HoroscopeCog(commands.Cog):
             name1 = name2 = None
         else:
             await interaction.response.send_message(
-                "`상대`를 지정하거나, `별자리1`과 `별자리2`를 모두 선택해주세요.", ephemeral=True
+                "`상대` 또는 `별자리1`·`별자리2`를 선택해주세요.", ephemeral=True
             )
             return
 

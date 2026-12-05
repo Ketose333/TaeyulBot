@@ -9,7 +9,7 @@ from discord.ext import commands
 from app.config import (
     MODEL_CATALOG,
     OPENAI_COMPAT_PROVIDERS,
-    model_label,
+    model_display_name,
     resolve_model_choice,
 )
 
@@ -128,7 +128,7 @@ class BotSettingsCog(commands.Cog):
         set_channel_setting(channel_id, "model", f"{provider}:{model_id}")
 
         await interaction.response.send_message(
-            f"🔮 **주력 AI 모델:** **{model_label(provider, model_id)}**"
+            f"🔮 **모델:** **{model_display_name(provider, model_id)}**"
         )
 
     @app_commands.command(
@@ -204,14 +204,15 @@ class BotSettingsCog(commands.Cog):
                 return
             history_interrupted = True
 
-        suffix = ""
+        extra_lines = []
         if 기억초기화:
             await interaction.client.llm_service.reset_history(str(channel.id))
-            suffix = " 대화 기억도 초기화했습니다."
+            extra_lines.append("대화 기억도 초기화했습니다.")
         if failed:
-            suffix += f" (삭제 실패 {failed}건)"
+            extra_lines.append(f"삭제 실패 {failed}건")
         if history_interrupted:
-            suffix += " (일부 메시지 조회 중단)"
+            extra_lines.append("일부 메시지 조회 중단")
+        suffix = ("\n" + "\n".join(extra_lines)) if extra_lines else ""
         await interaction.followup.send(
             f"🔮 **봇 메시지 {deleted}개를 삭제했습니다.**{suffix}",
             ephemeral=True,
@@ -266,11 +267,20 @@ class BotSettingsCog(commands.Cog):
             else "없음"
         )
 
+        active_cd = llm_service.active_cooldowns() if llm_service and hasattr(llm_service, "active_cooldowns") else []
+        cooldown_line = (
+            ["**쿨다운:**\n" + "\n".join(f"- `{name}` ({sec}s)" for name, sec in active_cd)]
+            if active_cd
+            else []
+        )
+
         lines = [
-            f"**채널 모델:** {model_label(provider, model_id)} (온도 `{settings['temperature']}`)",
-            f"**채널 모드:** 자유대화 `{'ON' if free_chat else 'OFF'}` · RP `{'ON' if rp_active else 'OFF'}`",
+            f"**모델:** {model_display_name(provider, model_id)} (`{settings['temperature']}`)",
+            f"**모드:** 자유대화 `{'ON' if free_chat else 'OFF'}` · RP `{'ON' if rp_active else 'OFF'}`",
             f"**공급자:** {' · '.join(provider_items)}",
-            f"**PC 실행기:** {runner_text} · **예약 알림:** {reminders_count}건",
+            *cooldown_line,
+            f"**PC 실행기:** {runner_text}",
+            f"**예약 알림:** {reminders_count}건",
             f"**최근 실패:**\n{failure_text}",
         ]
         await interaction.response.send_message("\n".join(lines), ephemeral=True)

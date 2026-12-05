@@ -55,7 +55,7 @@ def build_approval_text(label: str, trigger: str) -> str:
     return (
         f"🖥️ PC에서 `{_one_line(label, 200)}` 실행을 요청했어.\n"
         f"요청 메시지: `{_one_line(trigger, 120) or '(없음)'}`\n"
-        f"이 요청이 맞을 때만 승인해 줘. {APPROVAL_TIMEOUT // 60}분 안에 승인하지 않으면 취소돼."
+        f"맞을 때만 승인해 줘. ({APPROVAL_TIMEOUT // 60}분 제한)"
     )
 
 

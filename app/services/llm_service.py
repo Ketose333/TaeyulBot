@@ -1,5 +1,6 @@
 import os
 import json
+import time
 import logging
 import asyncio
 from collections import deque
@@ -14,6 +15,7 @@ from langchain_groq import ChatGroq
 from app.config import (
     CHAT_CONTEXT_WINDOW,
     DEFAULT_GEMINI_LITE_MODEL,
+    DEFAULT_GEMINI_MODEL,
     DEFAULT_GROQ_LITE_MODEL,
     GEMINI_API_KEY,
     GROQ_API_KEY,
@@ -23,7 +25,9 @@ from app.config import (
     LLM_AGENT_TIMEOUT_SECONDS,
     LLM_MAX_RETRIES,
     LLM_TIMEOUT_SECONDS,
+    MODEL_COOLDOWN_SECONDS,
     RP_CONTEXT_WINDOW,
+    RP_JUDGE_TIMEOUT_SECONDS,
     get_gemini_model,
     get_groq_model,
     get_openai_compat_fallbacks,
@@ -79,6 +83,12 @@ def _short_failure_tag(exc: BaseException) -> str:
     if "401" in text or "403" in text or "api key" in text:
         return "Auth Error"
     return type(exc).__name__
+
+
+def _is_transient_overload(exc: BaseException) -> bool:
+    """일시적 과부하·타임아웃·한도 초과(쿨다운 대상)인지 판별한다."""
+    tag = _short_failure_tag(exc)
+    return tag in ("504 Timeout", "429 Rate Limit", "503 Unavailable")
 
 
 log = logging.getLogger(__name__)
@@ -170,6 +180,48 @@ class LLMService:
         self.persona_prompt = _build_persona_prompt()
         self.owner_context_prompt = _build_owner_context_prompt()
         self.recent_failures: deque[tuple[str, str, str]] = deque(maxlen=10)
+        self.cooldown_until: dict[str, float] = {}
+
+    def _get_cooldown_map(self) -> dict[str, float]:
+        cooldowns = getattr(self, "cooldown_until", None)
+        if cooldowns is None:
+            self.cooldown_until = {}
+            cooldowns = self.cooldown_until
+        return cooldowns
+
+    def _mark_cooldown(self, eng_name: str, seconds: int = MODEL_COOLDOWN_SECONDS) -> None:
+        self._get_cooldown_map()[eng_name] = time.monotonic() + seconds
+
+    def _clear_cooldown(self, eng_name: str) -> None:
+        self._get_cooldown_map().pop(eng_name, None)
+
+    def _is_in_cooldown(self, eng_name: str, now: float | None = None) -> bool:
+        cooldowns = self._get_cooldown_map()
+        until = cooldowns.get(eng_name)
+        if until is None:
+            return False
+        current = time.monotonic() if now is None else now
+        if current >= until:
+            cooldowns.pop(eng_name, None)
+            return False
+        return True
+
+    def active_cooldowns(self) -> list[tuple[str, int]]:
+        """현재 쿨다운 중인 (엔진명, 남은 초) 목록을 반환한다."""
+        now = time.monotonic()
+        cooldowns = self._get_cooldown_map()
+        expired = [k for k, until in cooldowns.items() if now >= until]
+        for k in expired:
+            cooldowns.pop(k, None)
+        return [(k, max(1, int(until - now))) for k, until in cooldowns.items()]
+
+    def _apply_cooldown_filter(self, engines: list[tuple[str, object]]) -> list[tuple[str, object]]:
+        """쿨다운 중인 모델은 건너뛰되, 사용 가능한 모델이 전부 쿨다운 중이면 전체를 시도한다."""
+        now = time.monotonic()
+        healthy = [(name, eng) for name, eng in engines if eng is not None and not self._is_in_cooldown(name, now)]
+        if healthy:
+            return healthy
+        return engines
 
     def _record_failure(self, eng_name: str, exc: BaseException | str) -> None:
         failures = getattr(self, "recent_failures", None)
@@ -238,7 +290,8 @@ class LLMService:
                 chain.append((f"groq:{DEFAULT_GROQ_LITE_MODEL}", lite))
 
         fallback = "gemini" if provider == "groq" else "groq"
-        chain.append((f"{fallback}:default", self._get_llm_engine(fallback, temperature, timeout=timeout)))
+        fallback_model = get_gemini_model() if fallback == "gemini" else get_groq_model()
+        chain.append((f"{fallback}:{fallback_model}", self._get_llm_engine(fallback, temperature, timeout=timeout)))
 
         # 선택형 OpenAI 호환 무료 공급자 폴백 풀 (키가 설정된 공급자만 추가)
         for compat_id, _label, base_url, api_key, compat_model in get_openai_compat_fallbacks():
@@ -359,8 +412,17 @@ class LLMService:
         """RP 활성 채널에서 봇이 직접 불린 게 아닌 메시지에 대해 응답할지 판정한다.
         제3자끼리의 대화로 보이면 True(SKIP)를 돌려줘서, 원본 openclaw RP 가이드의
         "제3자 대화 상황에선 자연스럽게 빠졌다가, 다시 불리면 복귀" 흐름을 재현한다."""
-        engine = self._get_llm_engine("gemini", 0.0) or self._get_llm_engine("groq", 0.0)
-        if engine is None or not hasattr(engine, "ainvoke"):
+        # RP 제3자 판정은 REPLY/SKIP 한 단어 분류이므로 경량 고속 모델과 짧은 타임아웃을 쓴다.
+        judge_candidates = [
+            ("gemini", DEFAULT_GEMINI_MODEL),
+            ("groq", DEFAULT_GROQ_LITE_MODEL),
+        ]
+        engines = []
+        for prov, mdl in judge_candidates:
+            eng = self._get_llm_engine(prov, 0.0, model=mdl, timeout=RP_JUDGE_TIMEOUT_SECONDS)
+            if eng is not None and hasattr(eng, "ainvoke"):
+                engines.append((f"{prov}:{mdl}", eng))
+        if not engines:
             return False  # 판정 엔진이 없으면 항상 응답(안전한 기본값)
 
         recent = context_messages[-6:]
@@ -374,13 +436,17 @@ class LLMService:
             f"최근 대화:\n{transcript}\n\n"
             f"마지막 메시지: {author_name}: {user_message}"
         )
-        try:
-            response = await engine.ainvoke([HumanMessage(content=judge_prompt)])
-            verdict = _extract_text(response.content).strip().upper()
-            return verdict.startswith("SKIP")
-        except Exception as e:
-            log.warning("RP 응답 여부 판정 실패, 기본값(응답)으로 진행: %s", e)
-            return False
+        for eng_name, engine in self._apply_cooldown_filter(engines):
+            try:
+                response = await engine.ainvoke([HumanMessage(content=judge_prompt)])
+                self._clear_cooldown(eng_name)
+                verdict = _extract_text(response.content).strip().upper()
+                return verdict.startswith("SKIP")
+            except Exception as e:
+                if _is_transient_overload(e):
+                    self._mark_cooldown(eng_name)
+                log.warning("RP 응답 여부 판정 실패(%s): %s", eng_name, redact_error_text(str(e)))
+        return False
 
     async def generate_response(
         self,
@@ -508,9 +574,11 @@ class LLMService:
             engine_used = ""
             media_sink = MediaSink()
 
-            # 주 모델 -> 경량 모델 -> 반대 공급자 -> OpenAI 호환 무료 폴백 순으로 시도한다.
+            # 주 모델 -> 경량 모델 -> 반대 공급자 -> OpenAI 호환 무료 폴백 순으로 시도한다(쿨다운 모델 건너뜀).
             call_timeout = LLM_AGENT_TIMEOUT_SECONDS if bind_agent_tools else LLM_TIMEOUT_SECONDS
-            engines = self._build_engine_chain(preferred_model, temperature, timeout=call_timeout)
+            engines = self._apply_cooldown_filter(
+                self._build_engine_chain(preferred_model, temperature, timeout=call_timeout)
+            )
 
             # Call primary and then fallback chain if it fails
             tool_outcomes: list[str] = []
@@ -533,6 +601,7 @@ class LLMService:
                         self._record_failure(eng_name, "Empty Response")
                         log.warning("%s returned empty content for session %s, attempting fallback", eng_name, session_id)
                         continue
+                    self._clear_cooldown(eng_name)
                     engine_used = eng_name
                     break
                 except Exception as e:
@@ -541,6 +610,8 @@ class LLMService:
                         f"{eng_name}: {type(e).__name__}: {safe_err}" if safe_err else f"{eng_name}: {type(e).__name__}"
                     )
                     self._record_failure(eng_name, e)
+                    if _is_transient_overload(e):
+                        self._mark_cooldown(eng_name)
                     if tool_outcomes:
                         log.warning("%s failed after a side-effect tool in session %s: %s", eng_name, session_id, safe_err or type(e).__name__)
                         break
