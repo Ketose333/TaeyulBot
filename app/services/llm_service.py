@@ -13,9 +13,13 @@ from app.config import (
     GROQ_API_KEY,
     LANGCHAIN_API_KEY,
     OWNER_DISCORD_ID,
+    GROQ_MAX_RETRIES,
+    LLM_MAX_RETRIES,
+    LLM_TIMEOUT_SECONDS,
     get_gemini_model,
     get_groq_model,
     is_image_generation_enabled,
+    resolve_model_choice,
 )
 from app.utils.file_tool import FS_TOOLS
 from app.utils.media_tools import MediaSink, make_media_tools
@@ -125,6 +129,7 @@ class LLMService:
         self.persona_prompt = _build_persona_prompt()
         self.owner_context_prompt = _build_owner_context_prompt()
 
+    def _get_llm_engine(self, engine_name: str, temperature: float, model: str = None):
         # Support unit test mocks
         if engine_name.lower() == "gemini" and hasattr(self, "gemini_llm") and self.gemini_llm:
             return self.gemini_llm
@@ -133,14 +138,23 @@ class LLMService:
 
         if engine_name.lower() == "gemini":
             if self.gemini_api_key.strip():
+                # 과부하(503) 때 SDK 기본 재시도(6회)로 1~2분씩 묶이지 않게, 실패하면 바로 폴백한다.
                 return ChatGoogleGenerativeAI(
+                    model=model or get_gemini_model(),
                     google_api_key=self.gemini_api_key,
+                    temperature=temperature,
+                    max_retries=LLM_MAX_RETRIES,
+                    timeout=LLM_TIMEOUT_SECONDS,
                 )
             return None
         elif engine_name.lower() == "groq":
             if self.groq_api_key.strip():
                 return ChatGroq(
+                    model=model or get_groq_model(),
                     groq_api_key=self.groq_api_key,
+                    temperature=temperature,
+                    max_retries=GROQ_MAX_RETRIES,
+                    request_timeout=LLM_TIMEOUT_SECONDS,
                 )
             return None
         return None
@@ -377,6 +391,11 @@ class LLMService:
             engine_used = ""
             media_sink = MediaSink()
 
+            # 채널에서 고른 모델을 먼저, 실패하면 다른 공급자의 기본 모델로 폴백한다.
+            provider, model_id = resolve_model_choice(preferred_model)
+            fallback = "gemini" if provider == "groq" else "groq"
+            engines = [(f"{provider}:{model_id}", self._get_llm_engine(provider, temperature, model_id)),
+                       (f"{fallback}:default", self._get_llm_engine(fallback, temperature))]
 
             # Call primary and then fallback if it fails
             for eng_name, eng_instance in engines:

@@ -48,6 +48,8 @@ def test_gemini_engine_uses_default_model_and_env_override(monkeypatch):
         model="gemini-3.8-flash",
         google_api_key="test-gemini",
         temperature=0.5,
+        max_retries=1,
+        timeout=30,
     )
 
     monkeypatch.setenv("GEMINI_MODEL", "gemini-4-hydrogen")
@@ -58,6 +60,8 @@ def test_gemini_engine_uses_default_model_and_env_override(monkeypatch):
         model="gemini-4-hydrogen",
         google_api_key="test-gemini",
         temperature=0.3,
+        max_retries=1,
+        timeout=30,
     )
 
 
@@ -74,6 +78,8 @@ def test_groq_engine_uses_gpt_oss_120b_with_requested_temperature(monkeypatch):
         model="openai/gpt-oss-120b",
         groq_api_key="test",
         temperature=0.25,
+        max_retries=0,
+        request_timeout=30,
     )
 
     monkeypatch.setenv("GROQ_MODEL", "llama-3.3-70b-versatile")
@@ -84,6 +90,8 @@ def test_groq_engine_uses_gpt_oss_120b_with_requested_temperature(monkeypatch):
         model="llama-3.3-70b-versatile",
         groq_api_key="test",
         temperature=0.1,
+        max_retries=0,
+        request_timeout=30,
     )
 
 @pytest.mark.asyncio
@@ -426,8 +434,37 @@ async def test_agent_tools_are_owner_only(tmp_path, monkeypatch, author_id, expe
         svc.gemini_llm = MagicMock()
 
 
+# --- 모델 카탈로그 (#22) ---------------------------------------------------------
+
+def test_model_catalog_fits_discord_limits():
+    from app.config import MODEL_CATALOG
+    assert 1 <= len(MODEL_CATALOG) <= 25
+    keys = [f"{p}:{m}" for p, m, _ in MODEL_CATALOG]
+    assert len(set(keys)) == len(keys)
+    assert all(p in {"gemini", "groq"} and len(label) <= 100 and len(k) <= 100
+               for (p, _, label), k in zip(MODEL_CATALOG, keys))
+
+
 @pytest.mark.parametrize("value, expected", [
+    ("Gemini", ("gemini", "gemini-3.8-flash")),
+    ("Groq", ("groq", "openai/gpt-oss-120b")),
+    ("gemini:gemini-3.5-flash", ("gemini", "gemini-3.5-flash")),
+    ("groq:qwen/qwen3.8-27b", ("groq", "qwen/qwen3.8-27b")),
+    ("gemini:not-in-catalog", ("gemini", "gemini-3.8-flash")),
+    ("groq:evil", ("groq", "openai/gpt-oss-120b")),
+    ("", ("gemini", "gemini-3.8-flash")),
+])
+def test_resolve_model_choice(value, expected, monkeypatch):
     monkeypatch.delenv("GEMINI_MODEL", raising=False)
     monkeypatch.delenv("GROQ_MODEL", raising=False)
+    from app.config import resolve_model_choice
+    assert resolve_model_choice(value) == expected
+
+
+def test_engine_uses_chosen_model_with_fast_fail():
     with patch("app.services.llm_service.LLMService.__init__", lambda self: None):
         svc = LLMService()
+        gem = svc._get_llm_engine("gemini", 0.5, "gemini-3.5-flash")
+        groq = svc._get_llm_engine("groq", 0.5, "qwen/qwen3.8-27b")
+    assert gem.model.endswith("gemini-3.5-flash") and gem.max_retries == 1 and gem.timeout == 30
+    assert groq.model_name == "qwen/qwen3.8-27b" and groq.max_retries == 0 and groq.request_timeout == 30

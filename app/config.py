@@ -33,6 +33,37 @@ def get_groq_model() -> str:
     return _env_or_default("GROQ_MODEL", DEFAULT_GROQ_MODEL)
 
 
+# /모델선정 선택지. 2026-12-05 서버에서 도구 호출까지 실측해 동작한 모델만 넣는다.
+# (Pro 계열은 무료 키 쿼터 소진, gemini-2.5-pro·2.5-flash-lite는 404라 제외)
+MODEL_CATALOG = [
+]
+# 한 번 호출이 이 시간을 넘거나 실패하면 재시도 없이 다른 공급자로 넘어간다.
+LLM_TIMEOUT_SECONDS = 30
+LLM_MAX_RETRIES = 1       # langchain-google-genai: 1 = 재시도 없음(0은 SDK 기본값 6회)
+GROQ_MAX_RETRIES = 0      # langchain-groq(OpenAI 방식): 0 = 재시도 없음
+
+
+def resolve_model_choice(value: str) -> tuple[str, str]:
+    """채널 설정값을 (공급자, 모델 ID)로 바꾼다. 예전 값 "Gemini"/"Groq"와 카탈로그 밖 값은 공급자 기본 모델."""
+    text = (value or "").strip()
+    if text.lower() == "groq":
+        return "groq", get_groq_model()
+    provider, _, model = text.partition(":")
+    provider = provider.lower()
+    if model and any(p == provider and m == model for p, m, _ in MODEL_CATALOG):
+        return provider, model
+    if provider == "groq":
+        return "groq", get_groq_model()
+    return "gemini", get_gemini_model()
+
+
+def model_label(provider: str, model: str) -> str:
+    for p, m, label in MODEL_CATALOG:
+        if p == provider and m == model:
+            return f"{label} (`{m}`)"
+    return f"{'Groq' if provider == 'groq' else 'Gemini'} (`{model}`)"
+
+
 def get_gemini_image_model() -> str:
     return _env_or_default("GEMINI_IMAGE_MODEL", DEFAULT_GEMINI_IMAGE_MODEL)
 
