@@ -35,6 +35,13 @@ class TaeyulBot(commands.Bot):
         self.runner_hub = None
         if get_runner_token():
             from app.services.runner_hub import RunnerHub
+            try:
+                self.runner_hub = RunnerHub(get_runner_token(), port=get_runner_port())
+            except ValueError:
+                log.warning("RUNNER_TOKEN이 32자 미만이라 PC 실행기 허브를 끈 채로 시작합니다.")
+            else:
+                await self.runner_hub.start()
+                self.llm_service.runner_hub = self.runner_hub
 
         await self.load_extension("app.commands.horoscope")
         await self.load_extension("app.commands.bot_settings")

@@ -291,6 +291,7 @@ sudo journalctl -u taeyulbot -n 50
 | `ENABLE_IMAGE_GENERATION` | ❌ | 이미지 생성 도구 노출 여부 (기본값: `false` — 무료 티어 이미지 쿼터가 0이라 꺼 둠) |
 | `OWNER_DISCORD_ID` | ❌ | 오너 Discord 사용자 ID (오너 전용 페르소나 컨텍스트·파일 도구 활성화) |
 | `LANGCHAIN_API_KEY` | ❌ | LangSmith 추적 활성화 시 설정 |
+| `RUNNER_TOKEN` | ❌ | PC 실행기 공유 토큰(32자 이상 무작위 값). 비우거나 32자 미만(예시값 `changeme`)이면 실행기 허브 비활성 |
 | `RUNNER_PORT` | ❌ | PC 실행기 허브 포트 (기본값: `8765`, 127.0.0.1 전용) |
 
 ---
