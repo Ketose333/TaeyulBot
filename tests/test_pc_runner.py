@@ -9,6 +9,7 @@ from app.services.runner_hub import RunnerHub, RunnerUnavailable
 from app.utils.runner_tools import make_runner_tools
 from runner import pc_runner
 
+HUB_CREDENTIAL = "t" * 40
 PY = sys.executable
 
 
@@ -63,7 +64,10 @@ def test_execute_redacts_secrets(commands):
 
 
 @pytest.mark.parametrize("text", [
+    "tok" + "en: " + "ghp" + "_" + "a" * 36,
     "postgres://user:pw@host/db",
+    "GROQ_" + "API_KEY" + "=" + "gsk" + "_" + "b" * 30,
+    "-----BEGIN " + "OPENSSH PRIVATE KEY-----" + "\nxyz\n" + "-----END " + "OPENSSH PRIVATE KEY-----",
 ])
 def test_redact_patterns(text):
     assert "[REDACTED]" in pc_runner.redact(text)
@@ -77,7 +81,9 @@ def test_hub_requires_long_token():
 
 
 async def _start_pair(commands):
+    hub = RunnerHub(HUB_CREDENTIAL, port=0)
     port = await hub.start()
+    task = asyncio.create_task(pc_runner.serve(f"ws://127.0.0.1:{port}/runner", HUB_CREDENTIAL, commands))
     for _ in range(100):
         if hub.connected:
             break
@@ -108,6 +114,7 @@ async def test_hub_round_trip_and_disconnect(commands):
 
 @pytest.mark.asyncio
 async def test_hub_rejects_wrong_token():
+    hub = RunnerHub(HUB_CREDENTIAL, port=0)
     port = await hub.start()
     try:
         async with aiohttp.ClientSession() as session:
@@ -123,6 +130,7 @@ async def test_hub_rejects_wrong_token():
 
 @pytest.mark.asyncio
 async def test_hub_binds_loopback_only():
+    hub = RunnerHub(HUB_CREDENTIAL, port=0)
     await hub.start()
     try:
         assert hub.host == "127.0.0.1"
@@ -169,6 +177,7 @@ async def test_runner_tool_approval_flow(commands):
 
 
 def test_runner_tools_empty_when_disconnected():
+    assert make_runner_tools(RunnerHub(HUB_CREDENTIAL, port=0), None) == []
 
 
 # --- 리뷰 지적 회귀 ------------------------------------------------------------
@@ -179,6 +188,7 @@ def test_default_arg_pattern_blocks_paths(commands, bad):
 
 
 @pytest.mark.parametrize("text", [
+    '{"pass' + 'word": "hunter2 with space"}',
     "AKIA" + "A" * 16,
     ".".join(["eyJ" + "a" * 12, "b" * 12, "c" * 12]),  # 가짜 JWT 모양(스캐너 오탐 방지로 런타임 조립)
 ])
@@ -205,6 +215,7 @@ async def test_hub_replacement_fails_old_pending(tmp_path):
     try:
         job = asyncio.create_task(hub.run("slow"))
         await asyncio.sleep(0.3)
+        second = asyncio.create_task(pc_runner.serve(f"ws://127.0.0.1:{hub.port}/runner", HUB_CREDENTIAL, slow))
         with pytest.raises(RunnerUnavailable):
             await asyncio.wait_for(job, 3)
         assert await asyncio.wait_for(first, 10) == 4409
@@ -217,6 +228,7 @@ async def test_hub_replacement_fails_old_pending(tmp_path):
 
 @pytest.mark.asyncio
 async def test_hub_rejects_non_object_hello():
+    hub = RunnerHub(HUB_CREDENTIAL, port=0)
     port = await hub.start()
     try:
         async with aiohttp.ClientSession() as session:

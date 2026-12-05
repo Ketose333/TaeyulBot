@@ -35,6 +35,7 @@ DEFAULT_ARG_PATTERN = r"^(?!.*\.\.)[A-Za-z0-9가-힣_][A-Za-z0-9가-힣_.-]{0,99
 # 서버가 이 코드로 닫으면 재접속하지 않는다(토큰 불일치·다른 실행기로 교체).
 FATAL_CLOSE_CODES = {4401, 4409}
 
+_REDACT_PATTERNS = [
     re.compile(r"(?i)\b(bearer)\s+[A-Za-z0-9._~+/=-]{8,}"),
     # KEY=value, KEY: value, "key": "value" (따옴표 값은 공백 포함 전체)
     re.compile(
@@ -56,6 +57,7 @@ FATAL_CLOSE_CODES = {4401, 4409}
 
 
 def redact(text: str) -> str:
+    for pattern in _REDACT_PATTERNS:
         text = pattern.sub(lambda m: (m.group(1) + " [REDACTED]") if m.groups() else "[REDACTED]", text)
     return text
 
@@ -148,9 +150,11 @@ def execute(commands: dict[str, dict], name: str, arg: str = "") -> dict:
     return {"exit_code": code, "output": output}
 
 
+async def serve(url: str, credential: str, commands: dict[str, dict]) -> int | None:
     """허브에 접속해 실행 요청을 처리한다. 연결이 닫히면 close code를 돌려준다."""
     async with aiohttp.ClientSession() as session:
         async with session.ws_connect(url, heartbeat=30) as ws:
+            await ws.send_json({"type": "hello", "token": credential, "commands": advertise(commands)})
             log.info("허브 연결: 명령 %d개 제공", len(commands))
             async for msg in ws:
                 if msg.type != aiohttp.WSMsgType.TEXT:
@@ -184,6 +188,8 @@ def execute(commands: dict[str, dict], name: str, arg: str = "") -> dict:
 
 
 async def main() -> None:
+    credential = os.getenv("RUNNER_TOKEN", "")
+    if len(credential) < 32:
         sys.exit("RUNNER_TOKEN 환경변수(32자 이상)를 설정하세요.")
     commands = load_config()
     url = os.environ.get("RUNNER_URL", DEFAULT_URL)
@@ -191,6 +197,7 @@ async def main() -> None:
     while True:
         started = asyncio.get_running_loop().time()
         try:
+            code = await serve(url, credential, commands)
             if code in FATAL_CLOSE_CODES:
                 sys.exit("토큰이 서버와 다릅니다." if code == 4401 else "다른 PC 실행기가 연결돼 이 실행기를 종료합니다.")
         except (aiohttp.ClientError, OSError) as e:
