@@ -415,23 +415,35 @@ class LLMService:
 
             # Call primary and then fallback if it fails
             tool_outcomes: list[str] = []
+            failure_reasons: list[str] = []
             for eng_name, eng_instance in engines:
-                if eng_instance:
-                    try:
-                        log.info("Attempting %s API call (temp=%s) for session %s...", eng_name, temperature, session_id)
-                        response = await self._invoke_with_tools(
-                            eng_instance, llm_messages, is_owner, media_sink, stop=stop_sequences,
-                            extra_tools=extra_tools, tool_outcomes=tool_outcomes,
-                        )
-                        ai_content = _extract_text(response.content)
-                        ai_content = _strip_leaked_speaker_labels(ai_content, [author_name, "한태율"])
-                        engine_used = eng_name
+                if not eng_instance:
+                    failure_reasons.append(f"{eng_name}: API 키 미설정")
+                    continue
+                try:
+                    log.info("Attempting %s API call (temp=%s) for session %s...", eng_name, temperature, session_id)
+                    response = await self._invoke_with_tools(
+                        eng_instance, llm_messages, is_owner, media_sink, stop=stop_sequences,
+                        extra_tools=extra_tools, tool_outcomes=tool_outcomes,
+                    )
+                    ai_content = _extract_text(response.content)
+                    ai_content = _strip_leaked_speaker_labels(ai_content, [author_name, "한태율"])
+                    if not ai_content.strip() and not tool_outcomes:
+                        ai_content = ""
+                        failure_reasons.append(f"{eng_name}: 응답이 비어 있습니다.")
+                        log.warning("%s returned empty content for session %s, attempting fallback", eng_name, session_id)
+                        continue
+                    engine_used = eng_name
+                    break
+                except Exception as e:
+                    err_text = str(e).strip()
+                    failure_reasons.append(
+                        f"{eng_name}: {type(e).__name__}: {err_text}" if err_text else f"{eng_name}: {type(e).__name__}"
+                    )
+                    if tool_outcomes:
+                        log.warning("%s failed after a side-effect tool in session %s: %s", eng_name, session_id, e)
                         break
-                    except Exception as e:
-                        if tool_outcomes:
-                            log.warning("%s failed after a side-effect tool in session %s: %s", eng_name, session_id, e)
-                            break
-                        log.warning("%s API call failed for session %s, attempting fallback: %s", eng_name, session_id, e)
+                    log.warning("%s API call failed for session %s, attempting fallback: %s", eng_name, session_id, e)
 
             if not ai_content.strip() and tool_outcomes:
                 ai_content = "답변 생성이 끝나지 않아 확인된 도구 결과를 전해요.\n" + "\n".join(
@@ -439,7 +451,8 @@ class LLMService:
                 )
                 engine_used = "tool results"
             elif not ai_content:
-                raise RuntimeError("Both Google Gemini and Groq API calls failed or were not configured.")
+                detail = " | ".join(failure_reasons) if failure_reasons else "응답이 비어 있습니다."
+                raise RuntimeError(f"LLM 호출 실패 ({detail})")
 
             # RP 모드에서 문장이 중간에 잘렸거나 대괄호 플레이스홀더([예시] 등)가 남아있으면
             # 같은 엔진으로 한 번만 재시도한다(openclaw rp_engine.py의 재시도 로직 포팅).

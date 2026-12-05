@@ -7,6 +7,7 @@ from discord import app_commands
 from discord.ext import commands
 
 from app.utils.emoji_engine import render_text_emoji
+from app.utils.error_dm import send_error_dm
 from app.utils.heart_engine import render_heart
 
 log = logging.getLogger(__name__)
@@ -24,9 +25,10 @@ class EmojiCog(commands.Cog):
         await interaction.response.defer(thinking=True)
         try:
             emoji_name, buf = render_text_emoji(텍스트)
-        except Exception:
+        except Exception as exc:
             log.exception("텍스트 이모지 생성 실패: text=%s", 텍스트)
             await interaction.followup.send("❌ 이모지 생성 중 오류가 발생했습니다.")
+            await send_error_dm(interaction.user, "이모지 생성 오류", exc)
             return
 
         await interaction.followup.send(
@@ -45,9 +47,10 @@ class EmojiCog(commands.Cog):
         except ValueError as e:
             await interaction.followup.send(f"❌ {e}")
             return
-        except Exception:
+        except Exception as exc:
             log.exception("하트 이모지 생성 실패: color=%s", 색상)
             await interaction.followup.send("❌ 이모지 생성 중 오류가 발생했습니다.")
+            await send_error_dm(interaction.user, "이모지 생성 오류", exc)
             return
 
         name = 색상.lstrip("#").lower() + "_heart"
