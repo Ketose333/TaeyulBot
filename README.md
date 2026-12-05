@@ -246,6 +246,7 @@ sudo journalctl -u taeyulbot -n 50
 | `GROQ_MODEL` | ❌ | Groq 채팅 모델 ID (기본값: `openai/gpt-oss-120b`) |
 | `GEMINI_TTS_MODEL` | ❌ | Gemini TTS 모델 ID (기본값: `gemini-2.5-flash-preview-tts`) |
 | `GEMINI_TTS_VOICE` | ❌ | Gemini TTS 보이스 이름 (기본값: `Fenrir`) |
+| `ENABLE_IMAGE_GENERATION` | ❌ | 이미지 생성 도구 노출 여부 (기본값: `false` — 무료 티어 이미지 쿼터가 0이라 꺼 둠) |
 | `OWNER_DISCORD_ID` | ❌ | 오너 Discord 사용자 ID (오너 전용 페르소나 컨텍스트·파일 도구 활성화) |
 | `LANGCHAIN_API_KEY` | ❌ | LangSmith 추적 활성화 시 설정 |
 
