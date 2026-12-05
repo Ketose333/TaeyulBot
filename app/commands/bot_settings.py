@@ -285,6 +285,37 @@ class BotSettingsCog(commands.Cog):
         ]
         await interaction.response.send_message("\n".join(lines), ephemeral=True)
 
+    @app_commands.command(
+        name="비번생성",
+        description="비밀번호를 저장하지 않고 즉석 생성합니다 (나만 보기).",
+    )
+    @app_commands.describe(
+        길이="비밀번호 길이 (기본 24, 8~64자)",
+        특수문자="사용할 특수문자 (미사용 시 '없음' 입력)",
+    )
+    @app_commands.allowed_installs(guilds=True, users=True)
+    @app_commands.allowed_contexts(guilds=True, dms=True, private_channels=True)
+    async def create_password(
+        self,
+        interaction: discord.Interaction,
+        길이: app_commands.Range[int, 8, 64] = 24,
+        특수문자: str = "!@#$%^&*_-+=",
+    ) -> None:
+        from app.utils.password_gen import generate_password, sanitize_special_chars
+
+        try:
+            password = generate_password(길이, 특수문자)
+        except ValueError as exc:
+            await interaction.response.send_message(f"❌ {exc}", ephemeral=True)
+            return
+
+        used_special = sanitize_special_chars(특수문자)
+        kind = "대·소·숫·특" if used_special else "대·소·숫"
+        await interaction.response.send_message(
+            f"🔐 **생성 완료 ({길이}자 · {kind})**\n```\n{password}\n```\n저장되지 않습니다.",
+            ephemeral=True,
+        )
+
 
 async def setup(bot: commands.Bot) -> None:
     await bot.add_cog(BotSettingsCog(bot))
