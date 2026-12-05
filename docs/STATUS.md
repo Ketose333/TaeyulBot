@@ -1,6 +1,6 @@
 # TaeyulBot — 진행상황 (STATUS)
 
-마지막 갱신: 2026-12-05
+마지막 갱신: 2026-12-06
 
 ## 인프라
 
@@ -10,10 +10,16 @@
 | LLM | Gemini 기본/폴백(`GEMINI_MODEL`, 기본 `gemini-3.8-flash`) + Groq(`GROQ_MODEL`, 기본 `openai/gpt-oss-120b`) |
 | LLM 오케스트레이션 | LangChain, owner-only 파일·기억·알림 도구, `skills/` 스킬 로더 |
 | 자동 검증 | PR마다 pytest와 값 비출력 시크릿 스캔 |
-| 운영 | Oracle Cloud VM, systemd `taeyulbot`, 배포 브랜치 `main`(2026-12-05 `bdd856a`) |
+| 운영 | Oracle Cloud VM, systemd `taeyulbot`, 배포 브랜치 `main`, 무료 Gemini 프로젝트(`Gemini API Free`) 키 사용 |
 | PC 실행기 허브 | VM `127.0.0.1:8765`(SSH `-L` 터널 전용), 서버 `.env` `RUNNER_TOKEN` 설정됨 |
 
-## 마지막 작업 (2026-12-05)
+## 마지막 작업 (2026-12-06)
+
+- 오류 상세 DM 안내(`app/utils/error_dm.py`) 추가: 오너에게는 시크릿 마스킹된 상세 원인, 비오너에게는 안전 분류 요약만 DM 전송(DM 비허용 시 무시). `/모델선정` 폴백 부연 문구 등 봇 응답 문구 간소화.
+- Google AI Studio 프로젝트·키 대칭 정리(`Gemini API Free` / `Gemini Free Key`, `Gemini API Paid` / `Gemini Paid Key`) 및 로컬·운영 VM을 무료 키로 전환.
+- `README.md`를 `CAREER` 표준 골격(`docs/readme_standard.md`)에 맞춰 개편.
+
+### 이전 작업 (2026-12-05)
 
 - PR #18 병합·배포(이슈 #14~#17): VM 저장소를 `main` 추적으로 전환, 의존성 설치·재시작, 허브 대기 확인, PC 실행기 터널 접속·명령 3개 등록 확인. 리뷰 — 코드 P1 0·P2 9 수정, 보안 P1 0·P2 6(코드 5·문서 1)
 
@@ -37,3 +43,4 @@
 | --- | --- |
 | PR이 자동 검증 workflow를 함께 변경할 수 있음 | 이슈 #11에서 코드오너 승인 또는 중앙 required workflow 검토 |
 | 직접 의존성은 고정, 하위 의존성은 미고정 | 이슈 #11에서 lock/constraints 도입 검토 |
+| README 상단 Discord 실행 화면 스크린샷 미첨부 | 실제 Discord 채팅 화면 캡처 후 추가 예정 (`readme_standard.md`) |
