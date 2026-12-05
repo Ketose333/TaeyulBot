@@ -464,6 +464,8 @@ def test_resolve_model_choice(value, expected, monkeypatch):
 def test_engine_uses_chosen_model_with_fast_fail():
     with patch("app.services.llm_service.LLMService.__init__", lambda self: None):
         svc = LLMService()
+        svc.gemini_api_key = "test"
+        svc.groq_api_key = "test"
         gem = svc._get_llm_engine("gemini", 0.5, "gemini-3.5-flash")
         groq = svc._get_llm_engine("groq", 0.5, "qwen/qwen3.8-27b")
     assert gem.model.endswith("gemini-3.5-flash") and gem.max_retries == 1 and gem.timeout == 30
