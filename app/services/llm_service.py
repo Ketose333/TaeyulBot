@@ -19,10 +19,15 @@ from app.config import (
 )
 from app.utils.file_tool import FS_TOOLS
 from app.utils.media_tools import MediaSink, make_media_tools
+from app.utils.memory_tool import MEMORY_TOOLS, read_runtime_memory
+from app.utils.reminder_store import make_reminder_tools
+from app.utils.skill_loader import build_skill_index, discover_skills, make_skill_tool
 from app.utils import rp_store
 from app.utils.rp_prompt import build_rp_prompt_block, has_placeholder_pattern, looks_truncated
 
 _MAX_TOOL_ROUNDS = 4
+# 오너 세션은 기억·알림·스킬 도구를 이어 쓰는 작업이 많아 도구 호출 한도를 넓힌다.
+_OWNER_MAX_TOOL_ROUNDS = 8
 log = logging.getLogger(__name__)
 
 _PERSONA_DIR = os.path.join(os.path.dirname(__file__), "..", "persona")
@@ -183,6 +188,7 @@ class LLMService:
         except Exception as e:
             log.error("Failed to save chat history for session %s: %s", session_id, e)
 
+    async def _invoke_with_tools(self, eng_instance, messages: list, allow_fs_tools: bool, media_sink,
         if not hasattr(eng_instance, "bind_tools"):
             return await eng_instance.ainvoke(messages, stop=stop)
 
@@ -190,6 +196,8 @@ class LLMService:
         # 게이팅 없이 전체 유저에게 항상 노출한다.
         tools = list(FS_TOOLS) if allow_fs_tools else []
         tools += make_media_tools(media_sink, self.gemini_api_key, include_image=is_image_generation_enabled())
+        tools += list(extra_tools or [])
+        max_rounds = _OWNER_MAX_TOOL_ROUNDS if allow_fs_tools else _MAX_TOOL_ROUNDS
         tools_by_name = {t.name: t for t in tools}
 
         bound = eng_instance.bind_tools(tools)
@@ -197,6 +205,7 @@ class LLMService:
         response = await bound.ainvoke(current_messages, stop=stop)
 
         rounds = 0
+        while getattr(response, "tool_calls", None) and rounds < max_rounds:
             current_messages.append(response)
             for call in response.tool_calls:
                 tool_fn = tools_by_name.get(call["name"])
@@ -293,6 +302,19 @@ class LLMService:
             prompt_sections = [persona_prompt] if persona_prompt else []
             if is_owner and owner_context_prompt:
                 prompt_sections.append(owner_context_prompt)
+            if is_owner:
+                runtime_memory = await asyncio.to_thread(read_runtime_memory)
+                if runtime_memory:
+
+            # 오너 세션 전용 에이전트 도구(기억·알림)와, 권한에 맞는 스킬 목록·load_skill 도구.
+            extra_tools = []
+            if is_owner:
+                extra_tools += MEMORY_TOOLS
+                if channel_id:
+            skills = await asyncio.to_thread(discover_skills, is_owner)
+            if skills:
+                prompt_sections.append(build_skill_index(skills))
+                extra_tools.append(make_skill_tool(skills))
 
             # RP(롤플레이) 모드: /롤플레이 시작으로 활성화된 채널/DM에서는 페르소나 위에
             # RP 출력 규칙(씬 앵커/기울임체 행동/발화자 구분 등)을 추가로 얹는다.
@@ -344,6 +366,7 @@ class LLMService:
                     try:
                         log.info("Attempting %s API call (temp=%s) for session %s...", eng_name, temperature, session_id)
                         response = await self._invoke_with_tools(
+                            eng_instance, llm_messages, is_owner, media_sink, stop=stop_sequences,
                         )
                         ai_content = _extract_text(response.content)
                         ai_content = _strip_leaked_speaker_labels(ai_content, [author_name, "한태율"])
