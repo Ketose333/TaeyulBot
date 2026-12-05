@@ -35,7 +35,21 @@ def get_groq_model() -> str:
 
 # /모델선정 선택지. 2026-12-05 서버에서 도구 호출까지 실측해 동작한 모델만 넣는다.
 # (Pro 계열은 무료 키 쿼터 소진, gemini-2.5-pro·2.5-flash-lite는 404라 제외)
+# (공급자, 모델 ID, 표시할 모델명)
 MODEL_CATALOG = [
+    ("gemini", "gemini-3.8-flash", "Gemini 3.8 Flash"),
+    ("gemini", "gemini-3.7-flash", "Gemini 3.7 Flash"),
+    ("gemini", "gemini-3.6-flash", "Gemini 3.6 Flash"),
+    ("gemini", "gemini-3.5-flash", "Gemini 3.5 Flash"),
+    ("gemini", "gemini-3.5-flash-lite", "Gemini 3.5 Flash-Lite"),
+    ("gemini", "gemini-3.1-flash-lite", "Gemini 3.1 Flash-Lite"),
+    ("gemini", "gemini-3-flash-preview", "Gemini 3 Flash Preview"),
+    ("gemini", "gemini-2.5-flash", "Gemini 2.5 Flash"),
+    ("gemini", "gemini-flash-latest", "Gemini Flash Latest"),
+    ("gemini", "gemini-flash-lite-latest", "Gemini Flash-Lite Latest"),
+    ("groq", "openai/gpt-oss-120b", "GPT-OSS 120B"),
+    ("groq", "openai/gpt-oss-20b", "GPT-OSS 20B"),
+    ("groq", "qwen/qwen3.8-27b", "Qwen 3.8 27B"),
 ]
 # 한 번 호출이 이 시간을 넘거나 실패하면 재시도 없이 다른 공급자로 넘어간다.
 LLM_TIMEOUT_SECONDS = 30

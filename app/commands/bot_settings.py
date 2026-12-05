@@ -99,7 +99,9 @@ class BotSettingsCog(commands.Cog):
 
     @app_commands.command(
         name="모델선정",
+        description="이 채널(또는 DM)의 주력 AI 모델을 고릅니다.",
     )
+    @app_commands.describe(모델="이 채널에서 사용할 모델")
     @app_commands.choices(모델=[
         app_commands.Choice(name=label, value=f"{provider}:{model}") for provider, model, label in MODEL_CATALOG
     ])
@@ -128,6 +130,7 @@ class BotSettingsCog(commands.Cog):
         fallback = f"Gemini `{get_gemini_model()}`" if provider == "groq" else f"Groq `{get_groq_model()}`"
         await interaction.response.send_message(
             f"🔮 **주력 AI 모델이 변경되었습니다!**\n현재 채널: **{model_label(provider, model_id)}**\n"
+            f"*(작업 도구를 호출하기 전에 모델 응답이 실패하거나 {LLM_TIMEOUT_SECONDS}초를 넘기면 {fallback}(으)로 전환됩니다)*"
         )
 
 
