@@ -25,7 +25,9 @@ class ReminderScheduler(commands.Cog):
     async def _send(self, item: dict) -> str:
         try:
             channel = self.bot.get_channel(item["channel_id"]) or await self.bot.fetch_channel(item["channel_id"])
+            text = item["message"] if item.get("plain") else f"⏰ 알림: {item['message']}"
             await channel.send(
+                truncate_for_discord(text),
                 allowed_mentions=discord.AllowedMentions.none(),
             )
             return SENT

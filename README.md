@@ -63,6 +63,8 @@ User-Installable App — 서버 없이 DM에서도 사용 가능.
 
 | 기능 | 예시 요청 | 저장 위치 (Git 제외) |
 |---|---|---|
+| 장기 기억 (`remember`·`forget_memory`) | "앞으로 완료 보고는 3줄로 해줘, 기억해" (명시적으로 요청하면 내용과 무관하게 기록) | `data/memory/MEMORY.md` |
+| 예약·반복 알림 (`schedule_reminder`·`list_reminders`·`cancel_reminder`) | "30분 뒤에 물 마시라고 알려줘", "매일 08:30에 브리핑 알림", "1분 뒤 #잡담에 안녕이라고 말해" | `data/reminders.json` (30초마다 확인, 한국시간, 1분 단위, 다른 채널은 이름·멘션·ID로 지정 — 봇이 들어가 있고 메시지 권한이 있는 모든 서버 채널이 대상, 이름은 요청한 서버를 먼저 찾음) |
 | 스킬 (`load_skill`) | `skills/<이름>/SKILL.md` 지침을 필요할 때 불러와 따름 | `skills/` (Git 추적) |
 | 작업 파일 (`read_file`·`write_file`·`edit_file`) | "workspace에 메모 파일 만들어줘" | `data/workspace/` |
 | PC 명령 (`run_pc_command`) | "CAREER 상태 확인해줘" | PC의 `runner/commands.json` 허용 목록 |
