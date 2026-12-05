@@ -76,6 +76,10 @@ def remove_memory(index: int, path: str = None) -> str:
 
 @tool
 def remember(note: str) -> str:
+    """한 문장을 장기 기억에 남긴다.
+    오너가 "기억해", "외워", "잊지 마"처럼 명시적으로 요청하면 내용이 사소하거나 장난 같아도 중요도를 따지지 말고 반드시 기록한다.
+    명시적 요청이 없을 때는 앞으로도 유지될 결정·선호·지시만 스스로 기록한다.
+    비밀번호·토큰 같은 민감 정보만은 요청이 있어도 기록하지 않는다."""
     return add_memory(note)
 
 

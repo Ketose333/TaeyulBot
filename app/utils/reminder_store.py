@@ -61,6 +61,8 @@ def _save(items: list[dict], path: str) -> None:
 
 
 def add_reminder(channel_id: int, message: str, when: str, repeat_daily: bool = False,
+                 now: datetime = None, path: str = None, plain: bool = False,
+                 origin_channel_id: int = None, channel_label: str = "") -> str:
     path = path or REMINDERS_PATH
     now = now or datetime.now(KST)
     message = (message or "").strip()
@@ -84,15 +86,21 @@ def add_reminder(channel_id: int, message: str, when: str, repeat_daily: bool = 
             "message": message,
             "due_at": due.isoformat(),
             "daily_time": daily_time if repeat_daily else "",
+            "plain": bool(plain),
+            "origin_channel_id": int(origin_channel_id if origin_channel_id is not None else channel_id),
         }
         items.append(item)
         _save(items, path)
     kind = f"매일 {daily_time}" if repeat_daily else due.strftime("%Y-%m-%d %H:%M")
+    where = f" → {channel_label}" if channel_label else ""
+    return f"알림을 등록했습니다 [{item['id']}] {kind} KST{where} — {message}"
 
 
 def list_reminders_text(channel_id: int = None, path: str = None) -> str:
     items = _load(path or REMINDERS_PATH)
     if channel_id is not None:
+        items = [i for i in items
+                 if int(channel_id) in (i["channel_id"], i.get("origin_channel_id", i["channel_id"]))]
     if not items:
         return "등록된 알림이 없습니다."
     lines = []
@@ -183,11 +191,30 @@ def pop_due(now: datetime, path: str = None) -> list[dict]:
     return due
 
 
+def make_reminder_tools(channel_id: int, resolve_channel=None) -> list:
+    """요청이 온 채널을 클로저로 캡처한다. resolve_channel(query, origin_id)가 있으면 다른 채널도 지정할 수 있다."""
 
     @tool
+    def schedule_reminder(message: str, when: str, repeat_daily: bool = False,
+                          channel: str = "", say_as_is: bool = False) -> str:
+        """정해진 시각에 메시지를 보내도록 예약한다("1분 뒤 ~라고 말해", "내일 9시에 알려줘" 등).
+        when(한국시간): 상대 시간은 `+1m`·`+5m`·`+90m`처럼 1분 단위부터 자유롭게, `+2h`·`+1d`, 또는 `HH:MM`·`YYYY-MM-DD HH:MM`.
+        repeat_daily=True면 매일 같은 시각(HH:MM)에 반복한다.
+        channel: 비우면 지금 채널. 다른 채널에 보내려면 채널 이름(이모지 생략 가능)·#멘션·ID를 넣는다.
+        say_as_is: True면 '⏰ 알림:' 머리말 없이 message를 봇이 말하듯 그대로 보낸다("~라고 말해" 요청)."""
+        target, label = channel_id, ""
+        if (channel or "").strip():
+            if resolve_channel is None:
+                return "다른 채널 지정은 지금 사용할 수 없습니다."
+            target, label = resolve_channel(channel, channel_id)
+            if target is None:
+                return label
+        return add_reminder(target, message, when, repeat_daily, plain=say_as_is,
+                            origin_channel_id=channel_id, channel_label=label)
 
     @tool
     def list_reminders() -> str:
+        """지금 채널로 가는 알림과 이 채널에서 등록한 알림 목록(ID·시각·내용)을 보여준다."""
         return list_reminders_text(channel_id)
 
     @tool

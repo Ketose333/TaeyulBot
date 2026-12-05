@@ -29,6 +29,9 @@ class TaeyulBot(commands.Bot):
     async def setup_hook(self) -> None:
         from app.services.llm_service import LLMService
         self.llm_service = LLMService()
+        # 알림 도구가 다른 채널을 이름·ID로 지정할 수 있게 한다.
+        from app.utils.channel_resolver import make_channel_resolver
+        self.llm_service.channel_resolver = make_channel_resolver(self)
 
         # PC 로컬 실행기 허브 — RUNNER_TOKEN이 있을 때만 127.0.0.1에 연다.
         from app.config import get_runner_port, get_runner_token

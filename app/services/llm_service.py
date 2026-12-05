@@ -325,6 +325,7 @@ class LLMService:
             if is_owner:
                 extra_tools += MEMORY_TOOLS
                 if channel_id:
+                    extra_tools += make_reminder_tools(channel_id, getattr(self, "channel_resolver", None))
                 runner_hub = getattr(self, "runner_hub", None)
                 if runner_hub is not None and runner_hub.connected:
                     extra_tools += make_runner_tools(runner_hub, approver)
