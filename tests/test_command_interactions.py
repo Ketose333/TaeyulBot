@@ -45,6 +45,27 @@ def test_all_commands_and_zodiac_choices_are_registered():
     assert [len(parameter.choices) for parameter in commands["궁합"].parameters] == [0, 12, 12]
 
 
+def test_model_selection_choices_display_only_model_names():
+    command = next(command for command in BotSettingsCog.__cog_app_commands__
+                   if command.name == "모델선정")
+    choices = {choice.value: choice.name for choice in command.parameters[0].choices}
+    assert choices == {
+        "gemini:gemini-3.8-flash": "Gemini 3.8 Flash",
+        "gemini:gemini-3.7-flash": "Gemini 3.7 Flash",
+        "gemini:gemini-3.6-flash": "Gemini 3.6 Flash",
+        "gemini:gemini-3.5-flash": "Gemini 3.5 Flash",
+        "gemini:gemini-3.5-flash-lite": "Gemini 3.5 Flash-Lite",
+        "gemini:gemini-3.1-flash-lite": "Gemini 3.1 Flash-Lite",
+        "gemini:gemini-3-flash-preview": "Gemini 3 Flash Preview",
+        "gemini:gemini-2.5-flash": "Gemini 2.5 Flash",
+        "gemini:gemini-flash-latest": "Gemini Flash Latest",
+        "gemini:gemini-flash-lite-latest": "Gemini Flash-Lite Latest",
+        "groq:openai/gpt-oss-120b": "GPT-OSS 120B",
+        "groq:openai/gpt-oss-20b": "GPT-OSS 20B",
+        "groq:qwen/qwen3.8-27b": "Qwen 3.8 27B",
+    }
+
+
 def test_daily_embeds_share_date_and_refresh_footer():
     fortune = _build_fortune_embed(
         "사자자리",

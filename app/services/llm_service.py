@@ -4,6 +4,8 @@ import logging
 import asyncio
 from typing import List, Dict
 
+from discord.utils import escape_mentions
+
 from langchain_core.messages import HumanMessage, AIMessage, BaseMessage, SystemMessage, ToolMessage
 from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain_groq import ChatGroq
@@ -211,6 +213,7 @@ class LLMService:
             log.error("Failed to save chat history for session %s: %s", session_id, e)
 
     async def _invoke_with_tools(self, eng_instance, messages: list, allow_fs_tools: bool, media_sink,
+                                 stop: list = None, extra_tools: list = None, tool_outcomes: list[str] | None = None):
         if not hasattr(eng_instance, "bind_tools"):
             return await eng_instance.ainvoke(messages, stop=stop)
 
@@ -237,6 +240,19 @@ class LLMService:
                     try:
                         result = await tool_fn.ainvoke(call["args"])
                     except Exception as e:
+                        log.warning("Tool %s raised %s", tool_fn.name, type(e).__name__)
+                        result = "실행 결과를 확인할 수 없어요."
+                    if tool_outcomes is not None and tool_fn.name in _SIDE_EFFECT_TOOLS:
+                        summary = str(result)
+                        if tool_fn.name == "run_pc_command" and summary.startswith("exit_code="):
+                            # 종료 코드만 표시해 PC 명령의 원본 출력을 채널에 게시하지 않는다.
+                            summary = f"PC 명령 종료 코드: {summary.splitlines()[0].removeprefix('exit_code=')}"
+                        elif tool_fn.name == "forget_memory" and summary.startswith("삭제했습니다:"):
+                            summary = "기억을 삭제했습니다."
+                        elif tool_fn.name == "schedule_reminder" and summary.startswith("알림을 등록했습니다 ["):
+                            # 다른 채널에 예약한 알림의 본문은 현재 채널에서 되풀이하지 않는다.
+                            summary = summary.partition("]")[0] + "]"
+                        tool_outcomes.append(escape_mentions(summary))
                 current_messages.append(ToolMessage(content=str(result), tool_call_id=call["id"]))
             response = await bound.ainvoke(current_messages, stop=stop)
             rounds += 1
@@ -398,24 +414,36 @@ class LLMService:
                        (f"{fallback}:default", self._get_llm_engine(fallback, temperature))]
 
             # Call primary and then fallback if it fails
+            tool_outcomes: list[str] = []
             for eng_name, eng_instance in engines:
                 if eng_instance:
                     try:
                         log.info("Attempting %s API call (temp=%s) for session %s...", eng_name, temperature, session_id)
                         response = await self._invoke_with_tools(
                             eng_instance, llm_messages, is_owner, media_sink, stop=stop_sequences,
+                            extra_tools=extra_tools, tool_outcomes=tool_outcomes,
                         )
                         ai_content = _extract_text(response.content)
                         ai_content = _strip_leaked_speaker_labels(ai_content, [author_name, "한태율"])
                         engine_used = eng_name
                         break
                     except Exception as e:
+                        if tool_outcomes:
+                            log.warning("%s failed after a side-effect tool in session %s: %s", eng_name, session_id, e)
+                            break
                         log.warning("%s API call failed for session %s, attempting fallback: %s", eng_name, session_id, e)
 
+            if not ai_content.strip() and tool_outcomes:
+                ai_content = "답변 생성이 끝나지 않아 확인된 도구 결과를 전해요.\n" + "\n".join(
+                    f"- {outcome}" for outcome in tool_outcomes
+                )
+                engine_used = "tool results"
+            elif not ai_content:
                 raise RuntimeError("Both Google Gemini and Groq API calls failed or were not configured.")
 
             # RP 모드에서 문장이 중간에 잘렸거나 대괄호 플레이스홀더([예시] 등)가 남아있으면
             # 같은 엔진으로 한 번만 재시도한다(openclaw rp_engine.py의 재시도 로직 포팅).
+            if rp_active and not tool_outcomes and (looks_truncated(ai_content) or has_placeholder_pattern(ai_content)):
                 retry_notes = []
                 if has_placeholder_pattern(ai_content):
                     retry_notes.append("방금 답변에 대괄호 플레이스홀더([예시] 등)가 섞여 있었어. 실제 내용으로 채워서 다시 답해줘.")
@@ -426,6 +454,7 @@ class LLMService:
                         AIMessage(content=ai_content),
                         HumanMessage(content=" ".join(retry_notes)),
                     ]
+                    retry_response = await eng_instance.ainvoke(retry_messages, stop=stop_sequences)
                     retry_content = _strip_leaked_speaker_labels(
                         _extract_text(retry_response.content), [author_name, "한태율"]
                     )

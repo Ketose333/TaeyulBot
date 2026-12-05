@@ -1,6 +1,7 @@
 import os
 import tempfile
 import pytest
+from unittest.mock import AsyncMock, MagicMock, patch
 
 from app.services.llm_service import LLMService, _serialize_message, _deserialize_message, _strip_leaked_speaker_labels
 from langchain_core.messages import HumanMessage, AIMessage
@@ -404,6 +405,24 @@ async def test_agent_tools_are_owner_only(tmp_path, monkeypatch, author_id, expe
 
 
 @pytest.mark.asyncio
+@pytest.mark.parametrize("followup", ["rate_limit", "empty", "tool_error"])
+async def test_returns_tool_outcome_without_engine_fallback(tmp_path, monkeypatch, followup):
+    from langchain_core.tools import tool
+
+    memory_path = tmp_path / "MEMORY.md"
+    monkeypatch.setattr("app.utils.memory_tool.MEMORY_PATH", str(memory_path))
+    calls = {"gemini": 0, "groq": 0, "tool": 0}
+
+    @tool
+    def remember(note: str) -> str:
+        """기억을 저장한다."""
+        calls["tool"] += 1
+        if followup == "tool_error":
+            raise RuntimeError("private exception detail")
+        memory_path.write_text(note, encoding="utf-8")
+        return "기억했습니다."
+
+    monkeypatch.setattr("app.services.llm_service.MEMORY_TOOLS", [remember])
     with patch("app.services.llm_service.LLMService.__init__", lambda self: None):
         svc = LLMService()
         svc.history_file_path = str(tmp_path / "chat_history.json")
@@ -416,13 +435,54 @@ async def test_agent_tools_are_owner_only(tmp_path, monkeypatch, author_id, expe
 
         async def gemini_ainvoke(*args, **kwargs):
             calls["gemini"] += 1
+            raise TimeoutError("primary deadline")
 
         async def groq_ainvoke(*args, **kwargs):
             calls["groq"] += 1
+            if calls["groq"] == 1:
+                return AIMessage(
+                    content="", tool_calls=[
+                        {"name": "remember", "args": {"note": "테스트 기억"}, "id": "c1"},
+                    ],
+                )
+            if followup == "empty":
+                return AIMessage(content="")
+            raise ValueError("429 rate_limit_exceeded")
 
         svc.gemini_llm.ainvoke, svc.groq_llm.ainvoke = gemini_ainvoke, groq_ainvoke
         svc.gemini_llm.bind_tools = lambda tools: svc.gemini_llm
         svc.groq_llm.bind_tools = lambda tools: svc.groq_llm
+        reply, _ = await svc.generate_response("123", "기억해", author_id="42", is_direct_address=True)
+
+    assert calls == {"gemini": 1, "groq": 2, "tool": 1}
+    assert "private exception detail" not in reply
+    if followup == "tool_error":
+        assert "실행 결과를 확인할 수 없어요" in reply
+        assert not memory_path.exists()
+    else:
+        assert "기억했습니다." in reply
+        assert memory_path.read_text(encoding="utf-8") == "테스트 기억"
+    assert svc._load_history_unsafe("123")[-1].content == reply
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("tool_name", "result", "expected"), [
+    ("run_pc_command", "exit_code=1\nprivate command output", "PC 명령 종료 코드: 1"),
+    ("forget_memory", "삭제했습니다: private memory content", "기억을 삭제했습니다."),
+    ("schedule_reminder", "알림을 등록했습니다 [abc] 08:30 KST — private reminder content",
+     "알림을 등록했습니다 [abc]"),
+    ("run_pc_command", "오너가 승인하지 않아 실행하지 않았습니다", "오너가 승인하지 않아 실행하지 않았습니다"),
+])
+async def test_tool_outcome_is_safe_to_show_in_discord(tmp_path, monkeypatch, tool_name, result, expected):
+    from langchain_core.tools import tool
+
+    @tool(tool_name)
+    def action() -> str:
+        """도구 호출 결과를 반환한다."""
+        return result
+
+    monkeypatch.setattr("app.services.llm_service.MEMORY_TOOLS", [action])
+    monkeypatch.setattr("app.services.llm_service.make_reminder_tools", lambda *_: [])
     with patch("app.services.llm_service.LLMService.__init__", lambda self: None):
         svc = LLMService()
         svc.history_file_path = str(tmp_path / "chat_history.json")
@@ -432,6 +492,17 @@ async def test_agent_tools_are_owner_only(tmp_path, monkeypatch, author_id, expe
         svc.owner_discord_id = "42"
         svc.groq_llm = None
         svc.gemini_llm = MagicMock()
+        bound = svc.gemini_llm.bind_tools.return_value
+        bound.ainvoke = AsyncMock(side_effect=[
+            AIMessage(content="", tool_calls=[{"name": tool_name, "args": {}, "id": "c1"}]),
+            TimeoutError("followup timeout"),
+        ])
+
+        reply, _ = await svc.generate_response("123", "실행해", author_id="42", is_direct_address=True)
+
+    assert expected in reply
+    assert "private" not in reply
+    assert svc._load_history_unsafe("123")[-1].content == reply
 
 
 # --- 모델 카탈로그 (#22) ---------------------------------------------------------
