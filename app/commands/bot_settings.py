@@ -301,7 +301,7 @@ class BotSettingsCog(commands.Cog):
         길이: app_commands.Range[int, 8, 64] = 24,
         특수문자: str = "!@#$%^&*_-+=",
     ) -> None:
-        from app.utils.password_gen import generate_password, sanitize_special_chars
+        from app.utils.password_gen import generate_password
 
         try:
             password = generate_password(길이, 특수문자)
@@ -309,10 +309,8 @@ class BotSettingsCog(commands.Cog):
             await interaction.response.send_message(f"❌ {exc}", ephemeral=True)
             return
 
-        used_special = sanitize_special_chars(특수문자)
-        kind = "대·소·숫·특" if used_special else "대·소·숫"
         await interaction.response.send_message(
-            f"🔐 **생성 완료 ({길이}자 · {kind})**\n```\n{password}\n```\n저장되지 않습니다.",
+            f"```\n{password}\n```",
             ephemeral=True,
         )
 

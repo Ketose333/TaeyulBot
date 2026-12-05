@@ -39,5 +39,5 @@ async def test_create_password_command_replies_ephemeral():
     kwargs = interaction.response.send_message.await_args.kwargs
     sent = interaction.response.send_message.await_args.args[0]
     assert kwargs["ephemeral"] is True
-    assert "16자" in sent
-    assert "저장되지 않습니다." in sent
+    assert sent.startswith("```\n") and sent.endswith("\n```")
+    assert len(sent.splitlines()[1]) == 16
