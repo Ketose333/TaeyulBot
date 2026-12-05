@@ -63,7 +63,7 @@ class HoroscopeCog(commands.Cog):
             interaction.user.id,
             exc_info=(type(original), original, original.__traceback__),
         )
-        await _send_interaction_error(interaction)
+        await _send_interaction_error(interaction, error=original, context="명령어 처리 오류")
 
     @app_commands.command(name="운세순위", description="오늘의 12개 별자리 운세 순위를 보여줍니다.")
     @app_commands.allowed_installs(guilds=True, users=True)
@@ -72,9 +72,14 @@ class HoroscopeCog(commands.Cog):
         await interaction.response.defer(thinking=True)
         try:
             data = get_today_fortune()
-        except Exception:
+        except Exception as exc:
             log.exception("오늘의 별자리 순위 처리 실패")
-            await _send_interaction_error(interaction, "운세를 불러오지 못했습니다. 잠시 후 다시 시도해주세요.")
+            await _send_interaction_error(
+                interaction,
+                "운세를 불러오지 못했습니다. 잠시 후 다시 시도해주세요.",
+                error=exc,
+                context="운세 순위 조회 오류",
+            )
             return
 
         now = kst_now()
@@ -104,9 +109,14 @@ class HoroscopeCog(commands.Cog):
             return
         try:
             data = get_sign_fortune(별자리)
-        except Exception:
+        except Exception as exc:
             log.exception("별자리 운세 커맨드 처리 실패: sign=%s", 별자리)
-            await _send_interaction_error(interaction, "운세를 불러오지 못했습니다. 잠시 후 다시 시도해주세요.")
+            await _send_interaction_error(
+                interaction,
+                "운세를 불러오지 못했습니다. 잠시 후 다시 시도해주세요.",
+                error=exc,
+                context="별자리 운세 조회 오류",
+            )
             return
 
         await interaction.followup.send(
@@ -135,9 +145,9 @@ class HoroscopeCog(commands.Cog):
             return
         try:
             await _send_stats(interaction, 별자리, user=user)
-        except Exception:
+        except Exception as exc:
             log.exception("운세통계 커맨드 처리 실패: sign=%s", 별자리)
-            await _send_interaction_error(interaction)
+            await _send_interaction_error(interaction, error=exc, context="운세 통계 조회 오류")
 
     @app_commands.command(name="별자리", description="별자리 선택이나 생일 입력으로 나의 별자리를 등록합니다.")
     @app_commands.allowed_installs(guilds=True, users=True)

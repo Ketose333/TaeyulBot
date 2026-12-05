@@ -3,6 +3,7 @@ import logging
 import discord
 
 from app.utils.discord_reply import build_discord_files, truncate_for_discord
+from app.utils.error_dm import send_error_dm
 from app.utils.user_label import sanitize_display_label
 
 log = logging.getLogger(__name__)
@@ -75,7 +76,11 @@ async def handle_message(bot, message: discord.Message, *, is_dm: bool, is_menti
                 await message.reply(content=ai_reply, files=files)
             else:
                 await message.reply(ai_reply)
-        except Exception:
-            # 예외 원문(경로·도구 출력 등)이 채널에 노출되지 않게 세부 내용은 로그에만 남긴다.
+        except Exception as exc:
+            # 예외 원문(경로·도구 출력 등)이 채널에 노출되지 않게 채널에는 요약만 남기고 상세 원인은 DM으로 보낸다.
             log.exception("LLM 대화 응답 처리 중 에러 발생")
-            await message.reply("❌ LLM 응답 중 오류가 발생했어요. 잠시 후 다시 시도해 주세요.")
+            try:
+                await message.reply("❌ LLM 응답 중 오류가 발생했어요. 잠시 후 다시 시도해 주세요.")
+            except discord.HTTPException:
+                log.warning("오류 안내 채널 응답 실패", exc_info=True)
+            await send_error_dm(message.author, "LLM 응답 오류", exc)

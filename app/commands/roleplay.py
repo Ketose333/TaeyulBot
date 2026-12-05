@@ -7,6 +7,7 @@ from discord import app_commands
 
 from app.utils import rp_store
 from app.utils.discord_reply import build_discord_files, truncate_for_discord
+from app.utils.error_dm import send_error_dm
 from app.utils.user_label import sanitize_display_label
 
 log = logging.getLogger(__name__)
@@ -63,8 +64,9 @@ class RoleplayGroup(app_commands.Group):
             if ai_reply:
                 opening_text = truncate_for_discord(ai_reply)
                 files = build_discord_files(attachments) if attachments else []
-        except Exception:
+        except Exception as exc:
             log.exception("RP 오프닝 생성 실패, 기본 안내 문구로 진행")
+            await send_error_dm(interaction.user, "RP 오프닝 생성 오류", exc)
 
         # interaction.followup.send()는 인터랙션 토큰 기반이라 봇이 해당 채널/길드에
         # 실제 멤버가 아닌 컨텍스트(User-Installed App 등)에서도 항상 동작한다.
@@ -112,7 +114,7 @@ class RoleplayGroup(app_commands.Group):
         if sanitized:
             notice = ""
             if sanitized != 호칭.strip():
-                notice = " (지시문처럼 보이는 문구나 특수문자, 20자를 넘는 부분은 제외했어.)"
+                notice = " (허용되지 않는 문자는 제외했어.)"
             await interaction.response.send_message(f"이제부터 '{sanitized}'라고 부를게.{notice}")
         else:
             await interaction.response.send_message("호칭 설정을 해제했어.")
