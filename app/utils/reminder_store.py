@@ -113,6 +113,7 @@ def remove_reminder(reminder_id: str, path: str = None) -> str:
     return f"알림 [{reminder_id}]을 취소했습니다."
 
 
+MAX_SEND_FAILURES = 3
 _RELATIVE_MAX_MINUTES = 366 * 1440
 
 
@@ -130,6 +131,25 @@ def collect_due(now: datetime, path: str = None) -> list[dict]:
     return [i for i in items if (due := _due_at(i)) is not None and due <= now]
 
 
+SENT, TRANSIENT, PERMANENT = "sent", "transient", "permanent"
+# 일시 오류(네트워크·Discord 장애)는 이 기간 동안 계속 재시도한다.
+ONCE_RETRY_WINDOW = timedelta(hours=24)
+DAILY_RETRY_WINDOW = timedelta(hours=1)
+
+
+def _advance_daily(item: dict, now: datetime) -> dict:
+    nxt = _due_at(item)
+    while nxt <= now:  # 봇이 오래 꺼져 있었어도 밀린 횟수만큼 보내지 않는다
+        nxt += timedelta(days=1)
+    return {**item, "due_at": nxt.isoformat(), "failures": 0}
+
+
+def finish_due(reminder_id: str, now: datetime, outcome: str, path: str = None) -> None:
+    """발송 결과를 반영한다.
+    - sent: 1회 알림은 삭제, 매일 알림은 다음 시각으로 이동.
+    - transient(일시 오류): 다음 확인 때 재시도. 1회 알림은 24시간, 매일 알림은 1시간이 지나면
+      이번 회차만 포기한다(매일 알림은 다음 날로 이동).
+    - permanent(채널 삭제·권한 없음): MAX_SEND_FAILURES번 연속이면 알림 자체를 삭제."""
     path = path or REMINDERS_PATH
     with _lock:
         items = _load(path)
@@ -138,9 +158,20 @@ def collect_due(now: datetime, path: str = None) -> list[dict]:
             if item.get("id") != reminder_id:
                 kept.append(item)
                 continue
+            daily = bool(item.get("daily_time"))
+            if outcome == SENT:
+                if daily:
+                    kept.append(_advance_daily(item, now))
+            elif outcome == PERMANENT:
                 failures = int(item.get("failures", 0)) + 1
                 if failures < MAX_SEND_FAILURES:
                     kept.append({**item, "failures": failures})
+            else:
+                overdue = now - _due_at(item)
+                if daily:
+                    kept.append(_advance_daily(item, now) if overdue > DAILY_RETRY_WINDOW else item)
+                elif overdue <= ONCE_RETRY_WINDOW:
+                    kept.append(item)
         _save(kept, path)
 
 
@@ -148,6 +179,7 @@ def pop_due(now: datetime, path: str = None) -> list[dict]:
     """collect_due + 모두 발송 성공 처리. 테스트·단순 호출용."""
     due = collect_due(now, path)
     for item in due:
+        finish_due(item["id"], now, SENT, path)
     return due
 
 

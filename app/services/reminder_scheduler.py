@@ -6,6 +6,7 @@ import discord
 from discord.ext import commands, tasks
 
 from app.utils.discord_reply import truncate_for_discord
+from app.utils.reminder_store import KST, PERMANENT, SENT, TRANSIENT, collect_due, finish_due
 
 log = logging.getLogger(__name__)
 
@@ -21,12 +22,19 @@ class ReminderScheduler(commands.Cog):
     def cog_unload(self) -> None:
         self.dispatch_due.cancel()
 
+    async def _send(self, item: dict) -> str:
         try:
             channel = self.bot.get_channel(item["channel_id"]) or await self.bot.fetch_channel(item["channel_id"])
             await channel.send(
                 allowed_mentions=discord.AllowedMentions.none(),
             )
+            return SENT
+        except (discord.NotFound, discord.Forbidden):
+            log.warning("알림 채널에 보낼 수 없음(삭제·권한 없음): id=%s channel=%s", item.get("id"), item.get("channel_id"))
+            return PERMANENT
         except Exception:
+            log.exception("알림 발송 일시 실패, 재시도 예정: id=%s channel=%s", item.get("id"), item.get("channel_id"))
+            return TRANSIENT
 
     @tasks.loop(seconds=30)
     async def dispatch_due(self) -> None:
@@ -34,6 +42,11 @@ class ReminderScheduler(commands.Cog):
         try:
             now = datetime.now(KST)
             for item in await asyncio.to_thread(collect_due, now):
+                outcome = await self._send(item)
+                try:
+                    await asyncio.to_thread(finish_due, item["id"], now, outcome)
+                except Exception:
+                    log.exception("알림 결과 저장 실패: id=%s", item.get("id"))
         except Exception:
             log.exception("알림 루프 처리 중 오류")
 

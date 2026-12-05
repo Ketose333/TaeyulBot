@@ -75,4 +75,7 @@ async def handle_message(bot, message: discord.Message, *, is_dm: bool, is_menti
                 await message.reply(content=ai_reply, files=files)
             else:
                 await message.reply(ai_reply)
+        except Exception:
+            # 예외 원문(경로·도구 출력 등)이 채널에 노출되지 않게 세부 내용은 로그에만 남긴다.
             log.exception("LLM 대화 응답 처리 중 에러 발생")
+            await message.reply("❌ LLM 응답 중 오류가 발생했어요. 잠시 후 다시 시도해 주세요.")
