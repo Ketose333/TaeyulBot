@@ -65,10 +65,33 @@ User-Installable App — 서버 없이 DM에서도 사용 가능.
 |---|---|---|
 | 스킬 (`load_skill`) | `skills/<이름>/SKILL.md` 지침을 필요할 때 불러와 따름 | `skills/` (Git 추적) |
 | 작업 파일 (`read_file`·`write_file`·`edit_file`) | "workspace에 메모 파일 만들어줘" | `data/workspace/` |
+| PC 명령 (`run_pc_command`) | "CAREER 상태 확인해줘" | PC의 `runner/commands.json` 허용 목록 |
 
 - 오너 세션은 한 응답에서 도구를 최대 8번까지 이어 호출합니다(다른 사용자는 4번, 미디어 도구만).
 - `app/persona/MEMORY.md`는 사람이 고치는 원문이고, 봇이 남기는 기억은 런타임 파일에 따로 쌓여 `git pull` 배포와 충돌하지 않습니다.
 - 스킬 추가: `skills/<소문자-kebab>/SKILL.md`를 만들고 frontmatter에 `name`(폴더명과 동일)·`description`·`owner_only`(기본 `true`)를 적습니다.
+
+#### PC 로컬 실행기 (`runner/pc_runner.py`)
+
+봇은 VM에서 24시간 돌고, PC 작업만 PC의 실행기가 맡습니다. PC가 꺼져 있으면 PC 명령 도구만 사라집니다.
+
+```
+PC 실행기 ──ws──▶ ssh -L 터널 ──▶ VM 127.0.0.1:8765 (봇 허브)
+```
+
+1. 서버 `.env`에 `RUNNER_TOKEN`(32자 이상 무작위 값)을 넣고 봇을 재시작합니다. 허브는 `127.0.0.1`에만 열려 공용 포트를 열지 않습니다.
+2. PC에서 `runner/commands.example.json`을 `runner/commands.json`으로 복사해 실행할 명령만 남깁니다(Git 제외).
+3. PC에서 터널과 실행기를 띄웁니다.
+   ```powershell
+   ssh -N -L 8765:127.0.0.1:8765 taeyulbot
+   $env:RUNNER_TOKEN = "<서버와 같은 값>"; python runner/pc_runner.py
+   ```
+
+보안 원칙
+- 서버는 **명령 이름과 검증된 인자 1개만** 보낼 수 있고, 실제 argv·작업 폴더는 PC의 `commands.json`에만 있습니다. 셸 없이 실행합니다.
+- `needs_approval`(기본 `true`) 명령은 Discord에 **오너만 누를 수 있는 승인 버튼**을 띄우고, 2분 안에 승인하지 않으면 취소합니다.
+- 출력은 토큰·키·자격 증명 패턴을 가리고 3,500자로 자른 뒤 돌려보냅니다.
+- 연결은 SSH 키(1차)와 `RUNNER_TOKEN`(2차)으로 인증합니다.
 
 <p align="right">(<a href="#readme-top">맨 위로</a>)</p>
 
@@ -262,6 +285,7 @@ sudo journalctl -u taeyulbot -n 50
 | `ENABLE_IMAGE_GENERATION` | ❌ | 이미지 생성 도구 노출 여부 (기본값: `false` — 무료 티어 이미지 쿼터가 0이라 꺼 둠) |
 | `OWNER_DISCORD_ID` | ❌ | 오너 Discord 사용자 ID (오너 전용 페르소나 컨텍스트·파일 도구 활성화) |
 | `LANGCHAIN_API_KEY` | ❌ | LangSmith 추적 활성화 시 설정 |
+| `RUNNER_PORT` | ❌ | PC 실행기 허브 포트 (기본값: `8765`, 127.0.0.1 전용) |
 
 ---
 
@@ -298,12 +322,14 @@ TaeyulBot/
 │   │   ├── llm_service.py       # Gemini/Groq 이중화 대화·도구 호출·RP 판정
 │   │   ├── chat_orchestrator.py # 메시지 라우팅·멘션/자유대화 제어
 │   │   ├── reminder_scheduler.py # 예약·반복 알림 발송 루프
+│   │   ├── runner_hub.py        # PC 실행기 웹소켓 허브(127.0.0.1 전용)
 │   │   ├── horoscope_service.py # 운세 생성·캐싱
 │   │   ├── stats_service.py     # 월간 통계 집계
 │   │   └── ranking_service.py   # 일일 순위 생성
 │   ├── persona/                 # 페르소나 프롬프트(SOUL/IDENTITY/EMOTION 등)
 │   └── utils/                   # 사주 엔진, 차트, Gemini 미디어, 채널·RP 저장소, 기억·알림·스킬 도구
 ├── skills/                      # 에이전트 스킬 지침(SKILL.md)
+├── runner/                      # PC 로컬 실행기(pc_runner.py)와 명령 허용 목록 예시
 ├── tests/                       # 단위·명령어·LLM·미디어 테스트
 ├── .env.example
 └── requirements.txt
