@@ -207,6 +207,7 @@ def test_hardcoded_user_messages_fit_mobile_line_width():
         "app/commands/horoscope.py",
         "app/commands/horoscope_ui.py",
         "app/commands/roleplay.py",
+        "app/commands/web_tools_cmd.py",
         "app/services/chat_orchestrator.py",
     ]
     root = Path(__file__).resolve().parent.parent
