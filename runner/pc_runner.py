@@ -189,11 +189,14 @@ async def main() -> None:
     url = os.environ.get("RUNNER_URL", DEFAULT_URL)
     delay = 2
     while True:
+        started = asyncio.get_running_loop().time()
         try:
             if code in FATAL_CLOSE_CODES:
                 sys.exit("토큰이 서버와 다릅니다." if code == 4401 else "다른 PC 실행기가 연결돼 이 실행기를 종료합니다.")
         except (aiohttp.ClientError, OSError) as e:
             log.warning("허브 접속 실패(%s). %d초 뒤 재시도 — SSH 터널이 열려 있는지 확인하세요.", e, delay)
+        if asyncio.get_running_loop().time() - started > 60:
+            delay = 2  # 한동안 정상 연결됐다면 재시도 간격을 처음부터
         await asyncio.sleep(delay)
         delay = min(delay * 2, 60)
 

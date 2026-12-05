@@ -131,12 +131,35 @@ def test_repository_skills_are_valid():
     assert skill_loader.discover_skills(False) == {}
 
 
+def test_reminder_permanent_failure_drops_after_cap(tmp_path, monkeypatch):
     path = str(tmp_path / "reminders.json")
     monkeypatch.setattr(reminder_store, "MAX_SEND_FAILURES", 2)
     reminder_store.add_reminder(1, "A", "+1m", now=NOW, path=path)
     later = NOW + timedelta(minutes=2)
+    rid = reminder_store.collect_due(later, path)[0]["id"]
+    reminder_store.finish_due(rid, later, reminder_store.PERMANENT, path)
+    assert len(reminder_store.collect_due(later, path)) == 1   # 1회: 재시도 대기
+    reminder_store.finish_due(rid, later, reminder_store.PERMANENT, path)
+    assert reminder_store.collect_due(later, path) == []       # 한도 도달: 삭제
+
+
+def test_reminder_transient_failure_keeps_retrying_within_window(tmp_path):
     path = str(tmp_path / "reminders.json")
+    reminder_store.add_reminder(1, "once", "+1m", now=NOW, path=path)
+    reminder_store.add_reminder(1, "daily", "22:05", repeat_daily=True, now=NOW, path=path)
+    soon = NOW + timedelta(minutes=10)
+    for item in reminder_store.collect_due(soon, path):
+        for _ in range(10):  # 장애가 몇 분 이어져도 지우지 않는다
+            reminder_store.finish_due(item["id"], soon, reminder_store.TRANSIENT, path)
+    assert {i["message"] for i in reminder_store.collect_due(soon, path)} == {"once", "daily"}
+
+    # 창을 넘기면: 1회 알림은 포기, 매일 알림은 다음 날로 이동(삭제하지 않음)
+    late = NOW + timedelta(hours=25)
+    for item in reminder_store.collect_due(late, path):
+        reminder_store.finish_due(item["id"], late, reminder_store.TRANSIENT, path)
     listed = reminder_store.list_reminders_text(1, path)
+    assert "once" not in listed and "매일 22:05 — daily" in listed
+    assert reminder_store.collect_due(late, path) == []
 
 
 def test_reminder_skips_malformed_items(tmp_path):

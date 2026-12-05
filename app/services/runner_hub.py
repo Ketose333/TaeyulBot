@@ -22,6 +22,7 @@ MAX_DESCRIPTION = 200
 HELLO_TIMEOUT = 10
 MAX_MESSAGE_BYTES = 64 * 1024
 # PC 실행기의 명령별 상한(pc_runner.MAX_TIMEOUT=180초)보다 약간 길게. 대기 중엔 해당 채널 대화가 줄을 선다.
+RUN_TIMEOUT = 230  # 180 + taskkill 15 + 정리 5 + 여유
 
 
 class RunnerUnavailable(RuntimeError):
