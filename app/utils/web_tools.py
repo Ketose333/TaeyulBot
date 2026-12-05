@@ -106,9 +106,9 @@ def _build_pinned_request(url: str, pinned_ip: str, host: str, port: int) -> tup
     default_port = 443 if parsed.scheme == "https" else 80
     netloc = f"{ip_host}:{port}" if port != default_port else ip_host
     pinned_url = urlunparse((parsed.scheme, netloc, parsed.path or "/", parsed.params, parsed.query, ""))
-    host_header = f"{host}:{port}" if port != default_port else host
-    headers = {"Host": host_header}
-    extensions = {"sni_hostname": host.encode("idna")} if parsed.scheme == "https" else {}
+    ascii_host = host.encode("idna").decode("ascii")
+    headers = {"Host": f"{ascii_host}:{port}" if port != default_port else ascii_host}
+    extensions = {"sni_hostname": ascii_host} if parsed.scheme == "https" else {}
     return pinned_url, headers, extensions
 
 

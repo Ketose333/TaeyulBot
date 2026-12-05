@@ -70,7 +70,7 @@ def test_ssrf_blocks_multicast_non_standard_port_and_pins_ip():
     pinned_url, headers, extensions = _build_pinned_request("https://example.com/a?b=1", "93.184.216.34", "example.com", 443)
     assert pinned_url == "https://93.184.216.34/a?b=1"
     assert headers == {"Host": "example.com"}
-    assert extensions == {"sni_hostname": b"example.com"}
+    assert extensions == {"sni_hostname": "example.com"}
 
 
 def test_watch_scheduler_sanitizes_malicious_feed_links():
