@@ -30,6 +30,10 @@ def parse_when(when: str, now: datetime) -> tuple[datetime, str]:
     text = (when or "").strip()
     rel = _RELATIVE.match(text)
     if rel:
+        minutes = int(rel.group(1)) * _UNIT_MINUTES[rel.group(2)]
+        if minutes > _RELATIVE_MAX_MINUTES:
+            raise ValueError("상대 시각은 1년 이내로 지정해 주세요.")
+        return now + timedelta(minutes=minutes), ""
     m = re.fullmatch(r"(\d{1,2}):(\d{2})", text)
     if m:
         hour, minute = int(m.group(1)), int(m.group(2))
@@ -109,16 +113,41 @@ def remove_reminder(reminder_id: str, path: str = None) -> str:
     return f"알림 [{reminder_id}]을 취소했습니다."
 
 
+_RELATIVE_MAX_MINUTES = 366 * 1440
+
+
+def _due_at(item: dict):
+    try:
+        return datetime.fromisoformat(item["due_at"])
+    except (KeyError, TypeError, ValueError):
+        return None
+
+
+def collect_due(now: datetime, path: str = None) -> list[dict]:
+    """발송 시각이 된 알림을 돌려준다. 저장소는 바꾸지 않으며, 발송 결과는 finish_due로 반영한다.
+    형식이 깨진 항목은 건너뛴다(루프가 멈추지 않게)."""
     items = _load(path or REMINDERS_PATH)
+    return [i for i in items if (due := _due_at(i)) is not None and due <= now]
+
+
     path = path or REMINDERS_PATH
     with _lock:
         items = _load(path)
+        kept = []
         for item in items:
+            if item.get("id") != reminder_id:
                 kept.append(item)
                 continue
+                failures = int(item.get("failures", 0)) + 1
+                if failures < MAX_SEND_FAILURES:
+                    kept.append({**item, "failures": failures})
+        _save(kept, path)
 
 
 def pop_due(now: datetime, path: str = None) -> list[dict]:
+    """collect_due + 모두 발송 성공 처리. 테스트·단순 호출용."""
+    due = collect_due(now, path)
+    for item in due:
     return due
 
 

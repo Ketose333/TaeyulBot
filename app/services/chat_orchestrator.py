@@ -39,6 +39,7 @@ def _owner_approver(bot, message: discord.Message):
     if not owner_id or str(message.author.id) != owner_id:
         return None
     from app.utils.approval_view import make_discord_approver
+    return make_discord_approver(message.channel, int(owner_id), trigger=message.clean_content)
 
 
 async def handle_message(bot, message: discord.Message, *, is_dm: bool, is_mentioned: bool) -> None:

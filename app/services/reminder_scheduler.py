@@ -2,6 +2,7 @@ import asyncio
 import logging
 from datetime import datetime
 
+import discord
 from discord.ext import commands, tasks
 
 from app.utils.discord_reply import truncate_for_discord
@@ -10,6 +11,8 @@ log = logging.getLogger(__name__)
 
 
 class ReminderScheduler(commands.Cog):
+    """data/reminders.json을 30초마다 확인해 시각이 된 알림을 등록 채널로 보낸다.
+    발송에 성공한 뒤에만 저장소에서 지우거나 다음 시각으로 옮긴다(실패 시 재시도)."""
 
     def __init__(self, bot: commands.Bot):
         self.bot = bot
@@ -18,8 +21,21 @@ class ReminderScheduler(commands.Cog):
     def cog_unload(self) -> None:
         self.dispatch_due.cancel()
 
+        try:
+            channel = self.bot.get_channel(item["channel_id"]) or await self.bot.fetch_channel(item["channel_id"])
+            await channel.send(
+                allowed_mentions=discord.AllowedMentions.none(),
+            )
+        except Exception:
+
     @tasks.loop(seconds=30)
     async def dispatch_due(self) -> None:
+        # 어떤 예외도 루프를 멈추지 않게 한다(tasks.loop는 네트워크 계열 외 예외에서 정지).
+        try:
+            now = datetime.now(KST)
+            for item in await asyncio.to_thread(collect_due, now):
+        except Exception:
+            log.exception("알림 루프 처리 중 오류")
 
     @dispatch_due.before_loop
     async def _wait_ready(self) -> None:
