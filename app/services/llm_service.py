@@ -131,18 +131,56 @@ def _build_owner_context_prompt() -> str:
     sections = [_read_persona_file(f) for f in ("USER.md", "MEMORY.md")]
     return "\n\n---\n\n".join(s for s in sections if s)
 
+# 일반 대화에서 이 시간(초) 이상 대화가 끊기면 이전 세션 맥락을 자동으로 잘라
+# 한참 전 주제를 억지로 이어가는 현상을 방지한다 (RP 모드는 예외).
+CHAT_STALE_SECONDS = 4 * 3600
+
+
 def _serialize_message(msg: BaseMessage) -> dict:
-    if isinstance(msg, HumanMessage):
-        return {"role": "user", "content": msg.content}
-    elif isinstance(msg, AIMessage):
-        return {"role": "ai", "content": msg.content}
-    return {"role": "user" if msg.type == "human" else "ai", "content": msg.content}
+    role = "user" if isinstance(msg, HumanMessage) or msg.type == "human" else "ai"
+    ts = msg.additional_kwargs.get("ts") if hasattr(msg, "additional_kwargs") else None
+    item: dict = {"role": role, "content": msg.content}
+    if ts is not None:
+        item["ts"] = float(ts)
+    return item
+
 
 def _deserialize_message(data: dict) -> BaseMessage:
+    kwargs = {"additional_kwargs": {"ts": float(data["ts"])}} if "ts" in data and data["ts"] is not None else {}
     if data["role"] == "user":
-        return HumanMessage(content=data["content"])
-    else:
-        return AIMessage(content=data["content"])
+        return HumanMessage(content=data["content"], **kwargs)
+    return AIMessage(content=data["content"], **kwargs)
+
+
+def _select_context_messages(
+    history: List[BaseMessage],
+    context_limit: int,
+    *,
+    rp_active: bool,
+    now: float | None = None,
+    stale_seconds: float = CHAT_STALE_SECONDS,
+) -> List[BaseMessage]:
+    """최근 context_limit개 메시지를 고르되, 일반 대화에서는 장시간 공백 이전의 낡은 맥락을 끊는다."""
+    recent = history[-context_limit:]
+    if rp_active or len(recent) <= 1:
+        return recent
+
+    ref_ts = now if now is not None else time.time()
+    kept_reversed: List[BaseMessage] = [recent[-1]]
+    next_ts = recent[-1].additional_kwargs.get("ts")
+    if next_ts is None:
+        next_ts = ref_ts
+
+    for msg in reversed(recent[:-1]):
+        msg_ts = msg.additional_kwargs.get("ts")
+        if msg_ts is not None and (next_ts - float(msg_ts)) >= stale_seconds:
+            break
+        kept_reversed.append(msg)
+        if msg_ts is not None:
+            next_ts = float(msg_ts)
+
+    kept_reversed.reverse()
+    return kept_reversed
 
 def _strip_leaked_speaker_labels(text: str, speaker_names: List[str]) -> str:
     """대화 기록의 "이름: 내용" 표기를 모델이 자기 응답에서 흉내내는 걸 방지하는 후처리.
@@ -323,6 +361,26 @@ class LLMService:
                 ),
             ))
         return chain
+
+    async def record_command_turn(
+        self,
+        session_id: str,
+        user_text: str,
+        ai_text: str,
+        *,
+        max_chars: int = 1500,
+    ) -> None:
+        """슬래시 커맨드(/수노·/요약 등) 결과를 대화 기록에 남겨 직후 후속 피드백 맥락을 유지한다."""
+        if not session_id:
+            return
+        if session_id not in self.locks:
+            self.locks[session_id] = asyncio.Lock()
+        now = time.time()
+        async with self.locks[session_id]:
+            history = await asyncio.to_thread(self._load_history_unsafe, session_id)
+            history.append(HumanMessage(content=user_text[:max_chars], additional_kwargs={"ts": now}))
+            history.append(AIMessage(content=ai_text[:max_chars], additional_kwargs={"ts": now}))
+            await asyncio.to_thread(self._save_history_unsafe, session_id, history)
 
     async def reset_history(self, session_id: str) -> None:
         if session_id not in self.locks:
@@ -509,13 +567,19 @@ class LLMService:
             
             # 여러 디스코드 사용자를 구분/비교할 수 있도록 "이름: 내용" 형태로 저장한다
             # (참고: ausboss/DiscordLangAgent의 f"{name}: {message_content}" 패턴).
+            now_ts = time.time()
             stored_message = f"{author_name}: {user_message}" if author_name else user_message
-            history.append(HumanMessage(content=stored_message))
+            history.append(HumanMessage(content=stored_message, additional_kwargs={"ts": now_ts}))
             
             # RP 활성 여부를 먼저 확인해 컨텍스트 창 크기와 도구 바인딩 여부를 결정한다.
             rp_active = rp_store.is_active(session_id)
             context_limit = RP_CONTEXT_WINDOW if rp_active else CHAT_CONTEXT_WINDOW
-            context_messages = history[-context_limit:]
+            context_messages = _select_context_messages(
+                history,
+                context_limit,
+                rp_active=rp_active,
+                now=now_ts,
+            )
 
             # 페르소나 원문(SOUL/IDENTITY/EMOTION) 기반 시스템 프롬프트.
             # owner(OWNER_DISCORD_ID) 세션에서만 USER.md/MEMORY.md(개인정보 포함)를 추가로 주입한다.
@@ -682,7 +746,7 @@ class LLMService:
                     log.warning("RP 응답 재시도 실패, 기존 응답 유지: %s", e)
 
             # Update and save history
-            history.append(AIMessage(content=ai_content))
+            history.append(AIMessage(content=ai_content, additional_kwargs={"ts": time.time()}))
             await asyncio.to_thread(self._save_history_unsafe, session_id, history)
 
         log.info("Successfully generated response for session %s using %s.", session_id, engine_used)

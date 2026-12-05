@@ -63,6 +63,14 @@ class SunoGroup(app_commands.Group):
             truncate_for_discord(msg),
             allowed_mentions=discord.AllowedMentions.none(),
         )
+        llm_service = getattr(getattr(interaction, "client", None), "llm_service", None)
+        channel = getattr(interaction, "channel", None)
+        if llm_service is not None and channel is not None and hasattr(llm_service, "record_command_turn"):
+            await llm_service.record_command_turn(
+                str(channel.id),
+                f"[/수노 프리셋] {base['label']} (BPM {effective_bpm})",
+                msg,
+            )
 
     @app_commands.command(name="생성", description="설명에 맞는 Suno Styles·Exclude·Lyrics를 생성합니다.")
     @app_commands.describe(
@@ -116,10 +124,17 @@ class SunoGroup(app_commands.Group):
         if 보컬 and result["lyrics"]:
             parts.append(f"**Lyrics**\n```\n{result['lyrics']}\n```")
 
+        rendered = truncate_for_discord("\n".join(parts))
         await interaction.followup.send(
-            truncate_for_discord("\n".join(parts)),
+            rendered,
             allowed_mentions=discord.AllowedMentions.none(),
         )
+        if channel_id and hasattr(interaction.client.llm_service, "record_command_turn"):
+            await interaction.client.llm_service.record_command_turn(
+                str(channel_id),
+                f"[/수노 생성] {cleaned}",
+                rendered,
+            )
 
     @app_commands.command(name="검증", description="리듬게임 69어절 Baseline 가드레일 위반 여부를 검사합니다.")
     @app_commands.describe(

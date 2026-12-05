@@ -193,10 +193,17 @@ class SummaryCog(commands.Cog):
             await send_error_dm(interaction.user, "대화 요약 오류", exc)
             return
 
+        rendered = truncate_for_discord(f"{header}\n{summary}")
         await interaction.followup.send(
-            truncate_for_discord(f"{header}\n{summary}"),
+            rendered,
             allowed_mentions=discord.AllowedMentions.none(),
         )
+        if channel_id and hasattr(interaction.client.llm_service, "record_command_turn"):
+            await interaction.client.llm_service.record_command_turn(
+                str(channel_id),
+                f"[/요약] {header}",
+                rendered,
+            )
 
 
 @app_commands.context_menu(name="요약하기")
