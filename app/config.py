@@ -2,10 +2,15 @@ import os
 
 
 DEFAULT_GEMINI_MODEL = "gemini-3.8-flash"
+DEFAULT_GEMINI_LITE_MODEL = "gemini-3.5-flash-lite"
 DEFAULT_GROQ_MODEL = "openai/gpt-oss-120b"
+DEFAULT_GROQ_LITE_MODEL = "openai/gpt-oss-20b"
 DEFAULT_GEMINI_IMAGE_MODEL = "gemini-2.5-flash-image"
 DEFAULT_GEMINI_IMAGE_FALLBACK_MODEL = "gemini-2.5-flash-image"
 DEFAULT_GEMINI_TTS_MODEL = "gemini-2.5-flash-preview-tts"
+
+CHAT_CONTEXT_WINDOW = 12
+RP_CONTEXT_WINDOW = 20
 
 
 def get_discord_token() -> str:
@@ -51,10 +56,32 @@ MODEL_CATALOG = [
     ("groq", "openai/gpt-oss-20b", "GPT-OSS 20B"),
     ("groq", "qwen/qwen3.8-27b", "Qwen 3.8 27B"),
 ]
-# 한 번 호출이 이 시간을 넘거나 실패하면 재시도 없이 다른 공급자로 넘어간다.
+# 한 번 호출이 이 시간을 넘거나 실패하면 재시도 없이 다음 폴백으로 넘어간다.
 LLM_TIMEOUT_SECONDS = 30
+LLM_AGENT_TIMEOUT_SECONDS = 55
 LLM_MAX_RETRIES = 1       # langchain-google-genai: 1 = 재시도 없음(0은 SDK 기본값 6회)
 GROQ_MAX_RETRIES = 0      # langchain-groq(OpenAI 방식): 0 = 재시도 없음
+
+# 선택형 OpenAI 호환 무료 폴백 공급자: (provider_id, 표시명, 키 env, 모델 env, 기본 모델, base_url)
+OPENAI_COMPAT_PROVIDERS = (
+    ("cerebras", "Cerebras", "CEREBRAS_API_KEY", "CEREBRAS_MODEL", "llama-3.3-70b", "https://api.cerebras.ai/v1"),
+    ("mistral", "Mistral", "MISTRAL_API_KEY", "MISTRAL_MODEL", "mistral-small-latest", "https://api.mistral.ai/v1"),
+    ("openrouter", "OpenRouter", "OPENROUTER_API_KEY", "OPENROUTER_MODEL", "openrouter/free", "https://openrouter.ai/api/v1"),
+    ("github", "GitHub Models", "GITHUB_MODELS_TOKEN", "GITHUB_MODELS_MODEL", "openai/gpt-4o-mini", "https://models.github.ai/inference"),
+)
+
+
+def get_openai_compat_fallbacks() -> list[tuple[str, str, str, str, str]]:
+    """API 키가 설정된 OpenAI 호환 폴백 공급자 목록을 반환한다.
+    각 항목: (provider_id, label, base_url, api_key, model)
+    """
+    configured = []
+    for provider_id, label, key_env, model_env, default_model, base_url in OPENAI_COMPAT_PROVIDERS:
+        api_key = (os.getenv(key_env) or "").strip()
+        if api_key:
+            model = _env_or_default(model_env, default_model)
+            configured.append((provider_id, label, base_url, api_key, model))
+    return configured
 
 
 def resolve_model_choice(value: str) -> tuple[str, str]:
