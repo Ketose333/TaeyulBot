@@ -15,6 +15,7 @@
 
 ## 마지막 작업 (2026-12-06)
 
+- `/팔레트`·`/수노` 신기능 추가 및 Suno 자산 완전 이관: Pillow 기반 이미지·URL(SSRF 방어)·아바타 대표 색상 팔레트 PNG 및 하트 이모지 버튼 연동(`app/utils/palette_engine.py`, `app/commands/palette.py`), `E:\AGENTS\music\suno`의 10계열 리듬게임 69어절 Canonical Baseline·가드레일(`app/assets/suno/`)·검증·편곡 길이·LLM 생성 명령(`/수노`, `app/utils/suno_engine.py`, `app/commands/suno.py`) 이관 및 기존 `E:\AGENTS\music\suno` 포인터 축소.
 - 웹 연동 및 요약 기능 추가: SSRF 방어 기반 웹 검색·URL 읽기 도구(`app/utils/web_tools.py`), 웹/RSS 30분 변경 감시(`/감시`, `app/services/watch_scheduler.py`), 대화·메시지 요약(`/요약`, 우클릭 `요약하기`), 저장 없는 즉석 비밀번호 생성(`/비번생성`).
 - 무료 티어 에이전트 안정화 및 관리 명령 추가: 기본 모델 `gemini-3.5-flash-lite` 전환, 모델 서킷 브레이커(3분 쿨다운), RP 판정기 경량화(6초 타임아웃), 컨텍스트 축소(일반 12턴·RP 20턴), 조건부 도구 바인딩, 타임아웃 분리(일반 30초·에이전트 55초), 3단계+OpenAI 호환 무료 폴백 풀(Cerebras·Mistral·OpenRouter·GitHub Models), `/정리`(채널·DM 봇 메시지 정리), 오너 전용 `/상태`, 하드코딩 메시지 모바일 한 줄 기준(26자 폭) 통일.
 - 오류 상세 DM 안내(`app/utils/error_dm.py`) 추가: 오너에게는 시크릿 마스킹된 상세 원인, 비오너에게는 안전 분류 요약만 DM 전송(DM 비허용 시 무시). `/모델선정` 폴백 부연 문구 등 봇 응답 문구 간소화.
