@@ -8,6 +8,14 @@ from langchain_core.messages import HumanMessage, AIMessage, BaseMessage, System
 from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain_groq import ChatGroq
 
+from app.config import (
+    GEMINI_API_KEY,
+    GROQ_API_KEY,
+    LANGCHAIN_API_KEY,
+    OWNER_DISCORD_ID,
+    get_gemini_model,
+    get_groq_model,
+)
 from app.utils.file_tool import FS_TOOLS
 from app.utils.media_tools import MediaSink, make_media_tools
 from app.utils import rp_store

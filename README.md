@@ -12,6 +12,7 @@ Discord 별자리 운세 봇. 오늘의 12별자리 순위·운세·월간 통�
 
 <!-- PORTFOLIO:FACTS:START -->
 - 기간: 2026.06.12 ~ 2026.08.06 (8주) (completed)
+- 현재 스택: Python, discord.py, LangChain, Gemini(`gemini-3.8-flash`), Groq(`openai/gpt-oss-120b`), systemd
 - 현재 설명: 별자리 운세와 LLM 롤플레이 대화를 제공하는 Discord 봇
 - 저장소: https://github.com/Ketose333/TaeyulBot
 <!-- PORTFOLIO:FACTS:END -->
@@ -47,6 +48,10 @@ Discord 별자리 운세 봇. 오늘의 12별자리 순위·운세·월간 통�
 | `/오늘의기운` | 오늘의 천간·오행 기운과 기운 받는/주의할 별자리 안내 |
 | `/이모지생성 [텍스트]` | 한글 텍스트를 디스코드 커스텀 이모지 스타일 PNG로 렌더링 |
 | `/하트생성 [색상]` | 지정한 hex 색상의 하트 이모지 PNG 렌더링 |
+| `/자유대화 [설정]` | 서버 채널에서 멘션 없이 모든 메시지에 응답하도록 토글 |
+| `/대화초기화` | 현재 채널 또는 DM의 AI 대화 기억 초기화 |
+| `/생각수준 [수준]` | AI 답변 창의성(temperature: 논리적·일반적·창의적) 설정 |
+| `/롤플레이 시작·끝·이름·사용자명` | 채널/스레드/DM 롤플레이 모드 제어 및 호칭 설정 |
 
 운세 메시지 내 드랍다운·버튼으로 다른 별자리 전환, 통계 그래프, 프로필(최근 7일 순위 타임라인) 확인 가능.  
 미등록 상대에게 궁합을 요청하면 상대가 별자리 선택 또는 생일 입력 후 같은 메시지에서 결과를 확인할 수 있습니다.
@@ -121,6 +126,7 @@ OCI 콘솔 → `Networking → Virtual Cloud Networks → Start VCN Wizard`
 ### B. SSH 접속
 
 SSH 키 파일(`.key`)이 있는 PC에서 실행.
+서버 IP(`<SERVER_IP>`)와 키 파일 경로(`<KEY_PATH>`)를 본인 VM 환경에 맞게 바꿔 접속합니다.
 
 **Windows PowerShell — SSH 키 권한 설정 (처음 1회)**
 ```powershell
@@ -130,6 +136,7 @@ icacls "<KEY_PATH>" /inheritance:r /grant:r "<USERNAME>:R"
 
 **접속**
 ```bash
+ssh -i "<KEY_PATH>" ubuntu@<SERVER_IP>
 ```
 
 > SSH 키 파일은 분실하면 복구 불가. 구글 드라이브 등 안전한 곳에 백업 권장.
@@ -233,6 +240,14 @@ sudo journalctl -u taeyulbot -n 50
 |---|---|---|
 | `DISCORD_TOKEN` | ✅ | Discord Developer Portal에서 발급 |
 | `GUILD_ID` | ❌ | 개발용 서버 ID — 설정 시 슬래시 커맨드 즉시 반영 (미설정 시 글로벌 동기화, 최대 1시간 소요) |
+| `GEMINI_API_KEY` | ❌ | Google Gemini API 키 (대화 기본/폴백 및 TTS) |
+| `GROQ_API_KEY` | ❌ | Groq API 키 (대화 폴백/선택 엔진) |
+| `GEMINI_MODEL` | ❌ | Gemini 채팅 모델 ID (기본값: `gemini-3.8-flash`) |
+| `GROQ_MODEL` | ❌ | Groq 채팅 모델 ID (기본값: `openai/gpt-oss-120b`) |
+| `GEMINI_TTS_MODEL` | ❌ | Gemini TTS 모델 ID (기본값: `gemini-2.5-flash-preview-tts`) |
+| `GEMINI_TTS_VOICE` | ❌ | Gemini TTS 보이스 이름 (기본값: `Fenrir`) |
+| `OWNER_DISCORD_ID` | ❌ | 오너 Discord 사용자 ID (오너 전용 페르소나 컨텍스트·파일 도구 활성화) |
+| `LANGCHAIN_API_KEY` | ❌ | LangSmith 추적 활성화 시 설정 |
 
 ---
 
@@ -258,9 +273,21 @@ Developer Portal → 해당 앱 → **Bot** → **Privileged Gateway Intents** �
 TaeyulBot/
 ├── main.py
 ├── app/
+│   ├── bot.py                   # 봇 초기화, persistent view 및 Cog 등록
+│   ├── config.py                # 환경변수 및 LLM 모델 기본값 관리
+│   ├── commands/
+│   │   ├── horoscope.py         # 운세 슬래시 커맨드 + 버튼/드랍다운
+│   │   ├── bot_settings.py      # 자유대화·대화초기화·생각수준·모델선정
+│   │   ├── roleplay.py          # 롤플레이 모드 명령어 그룹
+│   │   └── emoji.py             # 이모지·하트 PNG 생성 명령어
 │   ├── services/
+│   │   ├── llm_service.py       # Gemini/Groq 이중화 대화·도구 호출·RP 판정
+│   │   ├── chat_orchestrator.py # 메시지 라우팅·멘션/자유대화 제어
 │   │   ├── horoscope_service.py # 운세 생성·캐싱
 │   │   ├── stats_service.py     # 월간 통계 집계
+│   │   └── ranking_service.py   # 일일 순위 생성
+│   ├── persona/                 # 페르소나 프롬프트(SOUL/IDENTITY/EMOTION 등)
+├── tests/                       # 단위·명령어·LLM·미디어 테스트
 ├── .env.example
 └── requirements.txt
 ```
