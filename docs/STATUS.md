@@ -15,6 +15,7 @@
 
 ## 마지막 작업 (2026-12-06)
 
+- 무료 티어 에이전트 안정화 및 관리 명령 추가: 컨텍스트 축소(일반 12턴·RP 20턴), 조건부 도구 바인딩, 타임아웃 분리(일반 30초·에이전트 55초), 3단계+OpenAI 호환 무료 폴백 풀(Cerebras·Mistral·OpenRouter·GitHub Models), `/dm정리`, 오너 전용 `/상태`.
 - 오류 상세 DM 안내(`app/utils/error_dm.py`) 추가: 오너에게는 시크릿 마스킹된 상세 원인, 비오너에게는 안전 분류 요약만 DM 전송(DM 비허용 시 무시). `/모델선정` 폴백 부연 문구 등 봇 응답 문구 간소화.
 - Google AI Studio 프로젝트·키 대칭 정리(`Gemini API Free` / `Gemini Free Key`, `Gemini API Paid` / `Gemini Paid Key`) 및 로컬·운영 VM을 무료 키로 전환.
 - `README.md`를 `CAREER` 표준 골격(`docs/readme_standard.md`)에 맞춰 개편.

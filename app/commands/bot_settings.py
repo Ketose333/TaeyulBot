@@ -1,11 +1,14 @@
 from __future__ import annotations
 
+import os
+
 import discord
 from discord import app_commands
 from discord.ext import commands
 
 from app.config import (
     MODEL_CATALOG,
+    OPENAI_COMPAT_PROVIDERS,
     model_label,
     resolve_model_choice,
 )
@@ -127,6 +130,146 @@ class BotSettingsCog(commands.Cog):
         await interaction.response.send_message(
             f"🔮 **주력 AI 모델:** **{model_label(provider, model_id)}**"
         )
+
+    @app_commands.command(
+        name="dm정리",
+        description="이 DM에서 봇이 보낸 메시지를 정리합니다.",
+    )
+    @app_commands.describe(
+        개수="삭제할 봇 메시지 개수 (기본 20, 최대 100)",
+        기억초기화="AI 대화 기억도 함께 초기화할지 선택",
+    )
+    @app_commands.allowed_installs(guilds=True, users=True)
+    @app_commands.allowed_contexts(guilds=False, dms=True, private_channels=True)
+    async def clean_dm_messages(
+        self,
+        interaction: discord.Interaction,
+        개수: app_commands.Range[int, 1, 100] = 20,
+        기억초기화: bool = False,
+    ) -> None:
+        if interaction.guild is not None:
+            await interaction.response.send_message(
+                "DM에서만 사용할 수 있습니다.",
+                ephemeral=True,
+            )
+            return
+
+        channel = interaction.channel
+        if channel is None or not hasattr(channel, "history"):
+            await interaction.response.send_message(
+                "이 채널의 메시지를 조회할 수 없습니다.",
+                ephemeral=True,
+            )
+            return
+
+        bot_user = getattr(interaction.client, "user", None)
+        bot_id = getattr(bot_user, "id", None)
+        if bot_id is None:
+            await interaction.response.send_message(
+                "봇 정보를 확인할 수 없습니다.",
+                ephemeral=True,
+            )
+            return
+
+        await interaction.response.defer(ephemeral=True)
+        deleted = 0
+        failed = 0
+        history_interrupted = False
+        try:
+            async for msg in channel.history(limit=min(개수 * 3, 300)):
+                if deleted >= 개수:
+                    break
+                if getattr(msg.author, "id", None) != bot_id:
+                    continue
+                try:
+                    await msg.delete()
+                    deleted += 1
+                except discord.NotFound:
+                    continue
+                except discord.Forbidden:
+                    failed += 1
+                    break
+                except discord.HTTPException:
+                    failed += 1
+        except discord.HTTPException:
+            if deleted == 0:
+                await interaction.followup.send(
+                    "DM 메시지를 불러올 수 없습니다.",
+                    ephemeral=True,
+                )
+                return
+            history_interrupted = True
+
+        suffix = ""
+        if 기억초기화:
+            await interaction.client.llm_service.reset_history(str(channel.id))
+            suffix = " 대화 기억도 초기화했습니다."
+        if failed:
+            suffix += f" (삭제 실패 {failed}건)"
+        if history_interrupted:
+            suffix += " (일부 메시지 조회 중단)"
+        await interaction.followup.send(
+            f"🔮 **봇 메시지 {deleted}개를 삭제했습니다.**{suffix}",
+            ephemeral=True,
+        )
+
+    @app_commands.command(
+        name="상태",
+        description="봇의 모델·공급자·실행기·최근 오류 상태를 확인합니다 (오너 전용).",
+    )
+    @app_commands.allowed_installs(guilds=True, users=True)
+    @app_commands.allowed_contexts(guilds=True, dms=True, private_channels=True)
+    async def show_status(self, interaction: discord.Interaction) -> None:
+        owner_id = (os.getenv("OWNER_DISCORD_ID") or "").strip()
+        if not owner_id or str(interaction.user.id) != owner_id:
+            await interaction.response.send_message(
+                "오너만 사용할 수 있습니다.",
+                ephemeral=True,
+            )
+            return
+
+        from app.utils import reminder_store, rp_store
+        from app.utils.channel_settings import get_channel_settings, is_free_response_enabled
+
+        channel_id = interaction.channel.id if interaction.channel else 0
+        settings = get_channel_settings(channel_id)
+        provider, model_id = resolve_model_choice(settings["model"])
+        free_chat = is_free_response_enabled(channel_id)
+        rp_active = rp_store.is_active(str(channel_id))
+
+        llm_service = getattr(interaction.client, "llm_service", None)
+        gemini_on = bool(getattr(llm_service, "gemini_api_key", "").strip())
+        groq_on = bool(getattr(llm_service, "groq_api_key", "").strip())
+        provider_items = [
+            f"Gemini {'ON' if gemini_on else 'OFF'}",
+            f"Groq {'ON' if groq_on else 'OFF'}",
+        ]
+        for _pid, label, key_env, _m_env, _default_m, _url in OPENAI_COMPAT_PROVIDERS:
+            if (os.getenv(key_env) or "").strip():
+                provider_items.append(f"{label} ON")
+
+        runner_hub = getattr(interaction.client, "runner_hub", None)
+        if runner_hub is not None and runner_hub.connected:
+            runner_text = f"연결됨 (명령 {len(runner_hub.commands)}개)"
+        else:
+            runner_text = "미연결"
+
+        reminders_count = len(reminder_store._load(reminder_store.REMINDERS_PATH))
+        failures = list(getattr(llm_service, "recent_failures", ()))[-5:]
+        failure_text = (
+            "\n".join(f"- `{ts}` {eng}: {tag}" for ts, eng, tag in reversed(failures))
+            if failures
+            else "없음"
+        )
+
+        lines = [
+            f"**채널 모델:** {model_label(provider, model_id)} (온도 `{settings['temperature']}`)",
+            f"**채널 모드:** 자유대화 `{'ON' if free_chat else 'OFF'}` · RP `{'ON' if rp_active else 'OFF'}`",
+            f"**공급자:** {' · '.join(provider_items)}",
+            f"**PC 실행기:** {runner_text} · **예약 알림:** {reminders_count}건",
+            f"**최근 실패:**\n{failure_text}",
+        ]
+        await interaction.response.send_message("\n".join(lines), ephemeral=True)
 
 
 async def setup(bot: commands.Bot) -> None:

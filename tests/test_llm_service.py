@@ -393,7 +393,7 @@ async def test_agent_tools_are_owner_only(tmp_path, monkeypatch, author_id, expe
 
         svc.gemini_llm.bind_tools = bind_tools
         svc.gemini_llm.ainvoke = ainvoke
-        reply, _ = await svc.generate_response("123", "hi", author_id=author_id, is_direct_address=True)
+        reply, _ = await svc.generate_response("123", "작업 파일 확인하고 기억해줘", author_id=author_id, is_direct_address=True)
 
     assert reply == "ok"
     agent_tools = {"remember", "forget_memory", "schedule_reminder", "list_reminders",
