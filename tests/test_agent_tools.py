@@ -129,8 +129,23 @@ def test_repository_skills_are_valid():
     skills = skill_loader.discover_skills(True)
     assert {"memory-hygiene", "daily-briefing"} <= set(skills)
     assert skill_loader.discover_skills(False) == {}
+
+
     path = str(tmp_path / "reminders.json")
+    monkeypatch.setattr(reminder_store, "MAX_SEND_FAILURES", 2)
+    reminder_store.add_reminder(1, "A", "+1m", now=NOW, path=path)
+    later = NOW + timedelta(minutes=2)
     path = str(tmp_path / "reminders.json")
     listed = reminder_store.list_reminders_text(1, path)
+
+
+def test_reminder_skips_malformed_items(tmp_path):
+    path = tmp_path / "reminders.json"
+    path.write_text('{"items": [{"id": "x"}, {"id": "y", "due_at": "bad"}]}', encoding="utf-8")
+    assert reminder_store.collect_due(NOW, str(path)) == []
+
+
+def test_reminder_relative_limit():
     with pytest.raises(ValueError):
+        reminder_store.parse_when("+99999999999d", NOW)
     path = str(tmp_path / "reminders.json")

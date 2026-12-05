@@ -171,9 +171,67 @@ async def test_runner_tool_approval_flow(commands):
 def test_runner_tools_empty_when_disconnected():
 
 
+# --- 리뷰 지적 회귀 ------------------------------------------------------------
+
+@pytest.mark.parametrize("bad", ["../x", "a..b", "C:/Windows", "a/b", "//host/share", ".hidden", "a\b"])
+def test_default_arg_pattern_blocks_paths(commands, bad):
+    assert pc_runner.execute(commands, "echo-arg", bad)["output"] == "허용되지 않은 인자 형식입니다."
+
+
 @pytest.mark.parametrize("text", [
+    "AKIA" + "A" * 16,
+    ".".join(["eyJ" + "a" * 12, "b" * 12, "c" * 12]),  # 가짜 JWT 모양(스캐너 오탐 방지로 런타임 조립)
+])
+def test_redact_extended_patterns(text):
+    out = pc_runner.redact(text)
+    assert "[REDACTED]" in out and "hunter2" not in out
+
+
+def test_timeout_kills_process_tree(tmp_path):
+    script = ("import subprocess,sys,time;"
+              "subprocess.Popen([sys.executable,'-c','import time;time.sleep(60)']);time.sleep(60)")
+    cmds = _config(tmp_path, {"hang": {"argv": [PY, "-c", script], "needs_approval": False, "timeout": 1}})
+    import time
+    started = time.monotonic()
+    result = pc_runner.execute(cmds, "hang")
+    assert result["exit_code"] == -1 and "시간 초과" in result["output"]
+    assert time.monotonic() - started < 30
+
+
+@pytest.mark.asyncio
+async def test_hub_replacement_fails_old_pending(tmp_path):
+    slow = _config(tmp_path, {"slow": {"argv": [PY, "-c", "import time;time.sleep(5)"], "needs_approval": False}})
+    hub, first = await _start_pair(slow)
+    try:
+        job = asyncio.create_task(hub.run("slow"))
+        await asyncio.sleep(0.3)
         with pytest.raises(RunnerUnavailable):
+            await asyncio.wait_for(job, 3)
+        assert await asyncio.wait_for(first, 10) == 4409
+        assert hub.connected
+    finally:
+        second.cancel()
+        await asyncio.gather(second, return_exceptions=True)
+        await hub.stop()
+
+
+@pytest.mark.asyncio
+async def test_hub_rejects_non_object_hello():
     port = await hub.start()
     try:
         async with aiohttp.ClientSession() as session:
             async with session.ws_connect(f"ws://127.0.0.1:{port}/runner") as ws:
+                await ws.send_json(["hello"])
+                await ws.receive()
+                assert ws.close_code == 4400
+    finally:
+        await hub.stop()
+
+
+def test_approval_text_is_single_line_and_shows_trigger():
+    from app.utils.approval_view import build_approval_text
+    text = build_approval_text("cmd x\n✅ 승인됨 `@everyone`", "그 상태\n확인해줘")
+    lines = text.split("\n")
+    assert len(lines) == 3
+    assert "cmd x ✅ 승인됨 '@everyone'" in lines[0]
+    assert "그 상태 확인해줘" in lines[1]
