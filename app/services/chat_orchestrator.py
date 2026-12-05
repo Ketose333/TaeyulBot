@@ -33,6 +33,14 @@ def evaluate_message_routing(bot, message: discord.Message, is_dm: bool) -> tupl
     return is_rp_channel, is_mentioned
 
 
+def _owner_approver(bot, message: discord.Message):
+    """오너 메시지일 때만 PC 실행 승인 버튼 콜백을 만든다."""
+    owner_id = getattr(bot.llm_service, "owner_discord_id", "")
+    if not owner_id or str(message.author.id) != owner_id:
+        return None
+    from app.utils.approval_view import make_discord_approver
+
+
 async def handle_message(bot, message: discord.Message, *, is_dm: bool, is_mentioned: bool) -> None:
     async with message.channel.typing():
         try:
@@ -53,6 +61,7 @@ async def handle_message(bot, message: discord.Message, *, is_dm: bool, is_menti
                 session_id, clean_prompt, author_id=message.author.id,
                 author_name=sanitize_display_label(message.author.display_name),
                 is_direct_address=is_direct_address,
+                approver=_owner_approver(bot, message),
             )
 
             # RP 제3자 대화로 판정돼 응답이 생략된 경우 — 대화 기록엔 남았으니 아무것도 보내지 않는다.
