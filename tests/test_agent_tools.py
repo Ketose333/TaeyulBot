@@ -1,0 +1,136 @@
+from datetime import datetime, timedelta
+
+import pytest
+
+from app.utils import memory_tool, reminder_store, skill_loader
+from app.utils.reminder_store import KST
+
+NOW = datetime(2026, 12, 5, 22, 0, tzinfo=KST)
+
+
+# --- 런타임 기억 ---------------------------------------------------------------
+
+def test_memory_add_list_remove(tmp_path):
+    path = str(tmp_path / "memory" / "MEMORY.md")
+    assert memory_tool.read_runtime_memory(path) == ""
+    assert memory_tool.add_memory("오너는 짧은 보고를 원한다.", NOW, path) == "기억했습니다."
+    assert memory_tool.add_memory("오너는   짧은 보고를 원한다.", NOW, path) == "이미 같은 기억이 있습니다."
+    memory_tool.add_memory("배포는 저녁에 한다.", NOW, path)
+
+    block = memory_tool.read_runtime_memory(path)
+    assert "1. [2026-12-05] 오너는 짧은 보고를 원한다." in block
+    assert "2. [2026-12-05] 배포는 저녁에 한다." in block
+
+    assert memory_tool.remove_memory(1, path).startswith("삭제했습니다")
+    assert "1. [2026-12-05] 배포는 저녁에 한다." in memory_tool.read_runtime_memory(path)
+    assert "없습니다" in memory_tool.remove_memory(5, path)
+
+
+def test_memory_rejects_empty_and_long(tmp_path):
+    path = str(tmp_path / "MEMORY.md")
+    assert "비어" in memory_tool.add_memory("   ", NOW, path)
+    assert "이하" in memory_tool.add_memory("가" * (memory_tool.MAX_NOTE_CHARS + 1), NOW, path)
+
+
+def test_memory_keeps_only_latest_entries(tmp_path, monkeypatch):
+    path = str(tmp_path / "MEMORY.md")
+    monkeypatch.setattr(memory_tool, "MAX_ENTRIES", 2)
+    for note in ("a", "b", "c"):
+        memory_tool.add_memory(note, NOW, path)
+    block = memory_tool.read_runtime_memory(path)
+    assert "] a" not in block and "] b" in block and "] c" in block
+
+
+# --- 알림 -------------------------------------------------------------------
+
+@pytest.mark.parametrize("when, expected_due, daily", [
+    ("+30m", NOW + timedelta(minutes=30), ""),
+    ("+2h", NOW + timedelta(hours=2), ""),
+    ("+1d", NOW + timedelta(days=1), ""),
+    ("23:30", NOW.replace(hour=23, minute=30), "23:30"),
+    ("08:00", (NOW + timedelta(days=1)).replace(hour=8, minute=0), "08:00"),
+    ("2026-12-24 09:00", datetime(2026, 12, 24, 9, 0, tzinfo=KST), "09:00"),
+])
+def test_parse_when(when, expected_due, daily):
+    assert reminder_store.parse_when(when, NOW) == (expected_due, daily)
+
+
+@pytest.mark.parametrize("when", ["내일", "25:00", "2026-12-01 09:00", ""])
+def test_parse_when_rejects_invalid(when):
+    with pytest.raises(ValueError):
+        reminder_store.parse_when(when, NOW)
+
+
+def test_reminder_once_and_daily_dispatch(tmp_path):
+    path = str(tmp_path / "reminders.json")
+    assert "등록" in reminder_store.add_reminder(1, "물 마시기", "+30m", now=NOW, path=path)
+    assert "등록" in reminder_store.add_reminder(1, "브리핑", "23:00", repeat_daily=True, now=NOW, path=path)
+    assert "HH:MM" in reminder_store.add_reminder(1, "x", "+5m", repeat_daily=True, now=NOW, path=path)
+
+    assert reminder_store.pop_due(NOW + timedelta(minutes=10), path) == []
+    due = reminder_store.pop_due(NOW + timedelta(minutes=31), path)
+    assert [d["message"] for d in due] == ["물 마시기"]
+
+    # 매일 알림: 봇이 이틀 꺼져 있었어도 한 번만 보내고 다음 날 같은 시각으로 옮긴다
+    later = NOW + timedelta(days=2, hours=2)
+    due = reminder_store.pop_due(later, path)
+    assert [d["message"] for d in due] == ["브리핑"]
+    listed = reminder_store.list_reminders_text(1, path)
+    assert "매일 23:00 — 브리핑" in listed and "물 마시기" not in listed
+    assert reminder_store.pop_due(later, path) == []
+
+
+def test_reminder_cancel_and_scope(tmp_path):
+    path = str(tmp_path / "reminders.json")
+    msg = reminder_store.add_reminder(7, "A", "+1h", now=NOW, path=path)
+    rid = msg.split("[", 1)[1].split("]", 1)[0]
+    assert reminder_store.list_reminders_text(8, path) == "등록된 알림이 없습니다."
+    assert "취소" in reminder_store.remove_reminder(rid, path)
+    assert "찾지 못했습니다" in reminder_store.remove_reminder(rid, path)
+
+
+def test_reminder_limits(tmp_path, monkeypatch):
+    path = str(tmp_path / "reminders.json")
+    monkeypatch.setattr(reminder_store, "MAX_REMINDERS", 1)
+    reminder_store.add_reminder(1, "A", "+1h", now=NOW, path=path)
+    assert "최대" in reminder_store.add_reminder(1, "B", "+1h", now=NOW, path=path)
+    assert "이하" in reminder_store.add_reminder(1, "x" * 501, "+1h", now=NOW, path=path)
+
+
+# --- 스킬 -------------------------------------------------------------------
+
+def _skill(root, folder, text):
+    d = root / folder
+    d.mkdir(parents=True)
+    (d / "SKILL.md").write_text(text, encoding="utf-8")
+
+
+def test_discover_skills_filters_by_owner_and_format(tmp_path):
+    _skill(tmp_path, "owner-skill", "---\nname: owner-skill\ndescription: 오너용\n---\n본문 A")
+    _skill(tmp_path, "public-skill", "---\nname: public-skill\ndescription: 공개\nowner_only: false\n---\n본문 B")
+    _skill(tmp_path, "mismatch", "---\nname: other\ndescription: 이름 불일치\n---\n")
+    _skill(tmp_path, "no-front", "본문만 있음")
+    _skill(tmp_path, "Bad_Name", "---\nname: Bad_Name\ndescription: x\n---\n")
+
+    assert set(skill_loader.discover_skills(True, str(tmp_path))) == {"owner-skill", "public-skill"}
+    assert set(skill_loader.discover_skills(False, str(tmp_path))) == {"public-skill"}
+
+
+def test_skill_index_and_loader(tmp_path):
+    _skill(tmp_path, "demo", "---\nname: demo\ndescription: 데모 설명\n---\n지침 본문")
+    skills = skill_loader.discover_skills(True, str(tmp_path))
+    assert "- demo: 데모 설명" in skill_loader.build_skill_index(skills)
+    load_skill = skill_loader.make_skill_tool(skills)
+    assert load_skill.invoke({"name": "demo"}) == "지침 본문"
+    assert "없는 스킬" in load_skill.invoke({"name": "nope"})
+
+
+def test_repository_skills_are_valid():
+    skills = skill_loader.discover_skills(True)
+    assert {"memory-hygiene", "daily-briefing"} <= set(skills)
+    assert skill_loader.discover_skills(False) == {}
+    path = str(tmp_path / "reminders.json")
+    path = str(tmp_path / "reminders.json")
+    listed = reminder_store.list_reminders_text(1, path)
+    with pytest.raises(ValueError):
+    path = str(tmp_path / "reminders.json")
