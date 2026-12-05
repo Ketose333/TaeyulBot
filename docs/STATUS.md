@@ -13,6 +13,7 @@
 
 ## 마지막 작업 (2026-12-05)
 
+- 이슈 #16: PC 로컬 실행기(`runner/pc_runner.py`)·127.0.0.1 전용 허브(`app/services/runner_hub.py`)·오너 승인 버튼, 허용 목록 명령만 셸 없이 실행
 - 이슈 #14·#15·#17: 오너 장기 기억 도구(`data/memory/MEMORY.md`), 예약·반복 알림 스케줄러(`data/reminders.json`), `skills/<이름>/SKILL.md` 로더와 기본 스킬 2개 추가, 오너 도구 호출 한도 8회
 - PR #13: langchain·Pillow 버전 고정, `ENABLE_IMAGE_GENERATION` 환경변수화, 기본 브랜치 `main` 전환
 
