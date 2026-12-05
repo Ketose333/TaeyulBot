@@ -206,7 +206,9 @@ def test_hardcoded_user_messages_fit_mobile_line_width():
         "app/commands/emoji.py",
         "app/commands/horoscope.py",
         "app/commands/horoscope_ui.py",
+        "app/commands/palette.py",
         "app/commands/roleplay.py",
+        "app/commands/suno.py",
         "app/commands/web_tools_cmd.py",
         "app/services/chat_orchestrator.py",
     ]

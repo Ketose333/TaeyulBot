@@ -49,15 +49,18 @@ class TaeyulBot(commands.Bot):
         await self.load_extension("app.commands.horoscope")
         await self.load_extension("app.commands.bot_settings")
         await self.load_extension("app.commands.emoji")
+        await self.load_extension("app.commands.palette")
         await self.load_extension("app.commands.web_tools_cmd")
         await self.load_extension("app.services.reminder_scheduler")
         await self.load_extension("app.services.watch_scheduler")
 
-        # RP(롤플레이)·웹 감시·메시지 요약 컨텍스트 메뉴 등록
+        # RP(롤플레이)·웹 감시·Suno·메시지 요약 컨텍스트 메뉴 등록
         from app.commands.roleplay import RoleplayGroup
+        from app.commands.suno import SunoGroup
         from app.commands.web_tools_cmd import WatchGroup, summarize_message_context
         self.tree.add_command(RoleplayGroup())
         self.tree.add_command(WatchGroup())
+        self.tree.add_command(SunoGroup())
         self.tree.add_command(summarize_message_context)
 
         # 재시작 후에도 버튼·드랍다운이 살아있도록 persistent view 등록

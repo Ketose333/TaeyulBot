@@ -1,0 +1,242 @@
+{
+  "guardrails_version": "rhythm-game-guardrails-v2",
+  "original_styles_sha256": "9dff932818852f5774b6a7511b79919749bc2f2af3a65c1d468c9e137244f3ef",
+  "reference_file": "instrumental-rhythm-game-baseline.json",
+  "word_count": 69,
+  "expected_prompt_count": 10,
+  "immutable_words": {
+    "1": "high-energy",
+    "5": "music",
+    "6": "at",
+    "8": "BPM,",
+    "9": "featuring",
+    "10": "intricate",
+    "12": "rhythms,",
+    "13": "dense",
+    "14": "rapid-fire",
+    "17": "bright",
+    "20": "catchy",
+    "21": "high-register",
+    "22": "lead",
+    "24": "hooks,",
+    "26": "kick",
+    "27": "and",
+    "28": "snare,",
+    "29": "crisp",
+    "30": "hi-hats,",
+    "31": "powerful",
+    "33": "bass,",
+    "34": "sharp",
+    "35": "rhythmic",
+    "36": "accents,",
+    "37": "complex",
+    "38": "percussion",
+    "39": "fills,",
+    "41": "melodic",
+    "42": "variations,",
+    "45": "breaks,",
+    "46": "explosive",
+    "47": "drops",
+    "48": "and",
+    "49": "tightly",
+    "50": "layered",
+    "52": "sound",
+    "53": "design,",
+    "54": "delivering",
+    "55": "an",
+    "56": "energetic",
+    "58": "experience",
+    "59": "with",
+    "63": "and",
+    "64": "precise",
+    "65": "rhythmic",
+    "66": "articulation,",
+    "67": "instrumental,",
+    "68": "no",
+    "69": "vocals"
+  },
+  "level_fixed_words": {
+    "baseline": {
+      "40": "dynamic",
+      "43": "unexpected"
+    }
+  },
+  "families": {
+    "original": {
+      "levels": [
+        "baseline"
+      ],
+      "fixed_words": {
+        "4": "electronic",
+        "7": "150",
+        "11": "syncopated",
+        "15": "synth",
+        "23": "synth",
+        "32": "electronic",
+        "51": "digital",
+        "57": "arcade-style"
+      }
+    },
+    "chiptune": {
+      "levels": [
+        "baseline"
+      ],
+      "fixed_words": {
+        "4": "chiptune",
+        "7": "150",
+        "11": "syncopated",
+        "15": "pulse",
+        "23": "pulse",
+        "32": "electronic",
+        "51": "digital",
+        "57": "arcade-style"
+      }
+    },
+    "baroque-action-battle": {
+      "levels": [
+        "baseline"
+      ],
+      "fixed_words": {
+        "2": "baroque",
+        "3": "battle",
+        "4": "hybrid",
+        "7": "150",
+        "15": "harpsichord",
+        "25": "punchy",
+        "32": "string",
+        "51": "chamber",
+        "57": "arcade-combat",
+        "60": "high",
+        "61": "musical",
+        "62": "intensity"
+      }
+    },
+    "dnb-rhythm-game": {
+      "levels": [
+        "baseline"
+      ],
+      "fixed_words": {
+        "4": "dnb",
+        "7": "174",
+        "11": "syncopated",
+        "19": "phrases,",
+        "32": "sub",
+        "44": "halftime",
+        "51": "digital",
+        "57": "bass-driven",
+        "60": "high",
+        "61": "breakbeat",
+        "62": "intensity"
+      }
+    },
+    "future-funk-dance": {
+      "levels": [
+        "baseline"
+      ],
+      "fixed_words": {
+        "2": "rhythm",
+        "3": "game",
+        "4": "future-funk",
+        "7": "150",
+        "11": "four-on-the-floor",
+        "15": "synth",
+        "32": "bouncing",
+        "51": "digital",
+        "57": "disco-funk"
+      }
+    },
+    "synthpop-dance": {
+      "levels": [
+        "baseline"
+      ],
+      "fixed_words": {
+        "2": "rhythm",
+        "3": "game",
+        "4": "synthpop",
+        "7": "150",
+        "11": "four-on-the-floor",
+        "15": "synth",
+        "32": "rounded",
+        "51": "analog",
+        "57": "retro-futuristic"
+      }
+    },
+    "artcore": {
+      "levels": [
+        "baseline"
+      ],
+      "fixed_words": {
+        "4": "artcore",
+        "7": "174",
+        "15": "piano",
+        "16": "passages,",
+        "18": "string",
+        "19": "melodies,",
+        "32": "sub",
+        "44": "halftime",
+        "51": "digital",
+        "57": "arcade-style"
+      }
+    },
+    "glitch-hop-rhythm-game": {
+      "levels": [
+        "baseline"
+      ],
+      "fixed_words": {
+        "4": "glitch-hop",
+        "7": "110",
+        "11": "swung",
+        "32": "distorted",
+        "44": "stuttering",
+        "51": "digital",
+        "57": "bass-driven"
+      }
+    },
+    "dubstep-rhythm-game": {
+      "levels": [
+        "baseline"
+      ],
+      "fixed_words": {
+        "4": "color-bass",
+        "7": "140",
+        "11": "halftime",
+        "32": "chordal",
+        "51": "digital",
+        "57": "bass-driven"
+      }
+    },
+    "hardstyle-rhythm-game": {
+      "levels": [
+        "baseline"
+      ],
+      "fixed_words": {
+        "4": "hardstyle",
+        "7": "150",
+        "11": "four-on-the-floor",
+        "23": "supersaw",
+        "25": "distorted",
+        "32": "reverse",
+        "51": "digital",
+        "57": "hard-dance"
+      }
+    }
+  },
+  "hyphen_exceptions": {
+    "future-funk-dance": {
+      "4": 1,
+      "11": 3
+    },
+    "synthpop-dance": {
+      "11": 3
+    },
+    "glitch-hop-rhythm-game": {
+      "4": 1
+    },
+    "dubstep-rhythm-game": {
+      "4": 1
+    },
+    "hardstyle-rhythm-game": {
+      "11": 3
+    }
+  }
+}

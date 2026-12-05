@@ -119,12 +119,12 @@ def _decode_safe(raw: bytes, encoding: str | None) -> str:
         return raw.decode("utf-8", errors="replace")
 
 
-async def _fetch_once_pinned(
+async def _fetch_once_pinned_bytes(
     url: str,
     *,
     max_bytes: int,
     timeout: float,
-) -> tuple[str, str, str]:
+) -> tuple[str, str, bytes, str | None]:
     current_url, pinned_ip, host, port = await asyncio.to_thread(resolve_public_url, url)
     base_headers = {
         "User-Agent": _USER_AGENT,
@@ -161,13 +161,37 @@ async def _fetch_once_pinned(
                         break
                     chunks.append(chunk[:remain])
                     total += len(chunks[-1])
-                raw = b"".join(chunks)
-                text = _decode_safe(raw, resp.encoding)
-                return current_url, content_type, text
+                return current_url, content_type, b"".join(chunks), resp.encoding
             finally:
                 await resp.aclose()
 
     raise ValueError("리다이렉트 횟수가 너무 많습니다.")
+
+
+async def _fetch_once_pinned(
+    url: str,
+    *,
+    max_bytes: int,
+    timeout: float,
+) -> tuple[str, str, str]:
+    current_url, content_type, raw, encoding = await _fetch_once_pinned_bytes(
+        url, max_bytes=max_bytes, timeout=timeout
+    )
+    return current_url, content_type, _decode_safe(raw, encoding)
+
+
+async def safe_fetch_bytes(
+    url: str,
+    *,
+    max_bytes: int = 8_000_000,
+    timeout: float = _FETCH_TIMEOUT,
+) -> tuple[str, str, bytes]:
+    """리다이렉트마다 IP 핀닝 SSRF 검증과 전체 타임아웃을 적용해 바이너리를 가져온다."""
+    current_url, content_type, raw, _encoding = await asyncio.wait_for(
+        _fetch_once_pinned_bytes(url, max_bytes=max_bytes, timeout=timeout),
+        timeout=max(timeout, _TOTAL_FETCH_TIMEOUT),
+    )
+    return current_url, content_type, raw
 
 
 async def safe_fetch_text(

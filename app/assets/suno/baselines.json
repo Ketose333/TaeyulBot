@@ -1,0 +1,102 @@
+[
+  {
+    "family": "original",
+    "label": "Original (Electronic 150)",
+    "source_file": "instrumental-rhythm-game-baseline.json",
+    "default_bpm": 150,
+    "mode": "instrumental",
+    "instrumental": true,
+    "styles": "high-energy rhythm game electronic music at 150 BPM, featuring intricate syncopated rhythms, dense rapid-fire synth sequences, bright melodic arpeggios, catchy high-register lead synth hooks, punchy kick and snare, crisp hi-hats, powerful electronic bass, sharp rhythmic accents, complex percussion fills, dynamic melodic variations, unexpected rhythmic breaks, explosive drops and tightly layered digital sound design, delivering an energetic arcade-style experience with high musical intensity and precise rhythmic articulation, instrumental, no vocals",
+    "notes": "사용자가 높은 생성 효율을 확인한 원본 Baseline. styles 원문 및 어순을 변경하지 않음. 조성 안정성은 별도 문제이며 해결됐다고 가정하지 않음."
+  },
+  {
+    "family": "chiptune",
+    "label": "Chiptune (150)",
+    "source_file": "instrumental-rhythm-game-chiptune-baseline.json",
+    "default_bpm": 150,
+    "mode": "instrumental",
+    "instrumental": true,
+    "styles": "high-energy rhythm game chiptune music at 150 BPM, featuring intricate syncopated rhythms, dense rapid-fire pulse sequences, bright melodic arpeggios, catchy high-register lead pulse hooks, punchy kick and snare, crisp hi-hats, powerful electronic bass, sharp rhythmic accents, complex percussion fills, dynamic melodic variations, unexpected rhythmic breaks, explosive drops and tightly layered digital sound design, delivering an energetic arcade-style experience with high musical intensity and precise rhythmic articulation, instrumental, no vocals",
+    "notes": "Original Baseline 69어절·구두점·1:1 위치 치환 유지. chiptune / baseline 리듬게임 통합 채택안: 4번째 chiptune, 15번째 pulse, 23번째 pulse. 150 BPM, 강한 리듬·빠른 신스/펄스 시퀀스·멜로디 훅·explosive drops 유지. 사용자가 프롬프트 구성을 승인했으나 Suno 생성 결과와 조성 안정성은 아직 청취 검증 전. Styles의 실제 용도는 rhythm game임."
+  },
+  {
+    "family": "baroque-action-battle",
+    "label": "Baroque Battle (150)",
+    "source_file": "instrumental-baroque-action-battle.json",
+    "default_bpm": 150,
+    "mode": "instrumental",
+    "instrumental": true,
+    "styles": "high-energy baroque battle hybrid music at 150 BPM, featuring intricate contrapuntal rhythms, dense rapid-fire harpsichord sequences, bright ornamental arpeggios, catchy high-register lead harpsichord hooks, punchy kick and snare, crisp hi-hats, powerful string bass, sharp rhythmic accents, complex percussion fills, dynamic melodic variations, unexpected rhythmic breaks, explosive drops and tightly layered chamber sound design, delivering an energetic arcade-combat experience with high musical intensity and precise rhythmic articulation, instrumental, no vocals",
+    "notes": "Original Baseline에서 명시된 장르 치환만 적용한 69어절 baroque-action-battle / baseline 실험안. Level 1·2 폐지에 따라 Baseline만 운영하며 킥과 에너지 강조를 Original과 통일. 청취 검증 전이며 조성 안정성은 보장하지 않음."
+  },
+  {
+    "family": "dnb-rhythm-game",
+    "label": "DnB (174)",
+    "source_file": "instrumental-dnb-rhythm-game.json",
+    "default_bpm": 174,
+    "mode": "instrumental",
+    "instrumental": true,
+    "styles": "high-energy rhythm game dnb music at 174 BPM, featuring intricate syncopated rhythms, dense rapid-fire synth sequences, bright melodic phrases, catchy high-register lead synth hooks, punchy kick and snare, crisp hi-hats, powerful sub bass, sharp rhythmic accents, complex percussion fills, dynamic melodic variations, unexpected halftime breaks, explosive drops and tightly layered digital sound design, delivering an energetic bass-driven experience with high breakbeat intensity and precise rhythmic articulation, instrumental, no vocals",
+    "notes": "DnB 리듬게임 실험안. Original 기반 69어절·1:1 위치 치환. 174 BPM 유지, 아르페지오를 줄이기 위해 phrases 사용, 에너지 표현을 Original과 유사한 high breakbeat intensity로 수정. 검증된 구버전 DnB와 달리 이 조합의 생성 품질은 미검증. 조성 안정성도 미확인. 57번째 어절 arcade-style→bass-driven은 베이스 음악 공통 표현으로 사용자가 채택한 변경이며, 이 변경을 포함한 DnB 실제 생성 결과는 미검증."
+  },
+  {
+    "family": "future-funk-dance",
+    "label": "Future Funk (150)",
+    "source_file": "instrumental-future-funk-dance.json",
+    "default_bpm": 150,
+    "mode": "instrumental",
+    "instrumental": true,
+    "styles": "high-energy rhythm game future-funk music at 150 BPM, featuring intricate four-on-the-floor rhythms, dense rapid-fire synth sequences, bright melodic arpeggios, catchy high-register lead synth hooks, punchy kick and snare, crisp hi-hats, powerful bouncing bass, sharp rhythmic accents, complex percussion fills, dynamic melodic variations, unexpected rhythmic breaks, explosive drops and tightly layered digital sound design, delivering an energetic disco-funk experience with high musical intensity and precise rhythmic articulation, instrumental, no vocals",
+    "notes": "Original Baseline 69어절·구두점·1:1 위치 치환 유지. future-funk-dance / baseline 리듬게임 통합 채택안: 4번째 future-funk, 32번째 bouncing, 57번째 disco-funk. 150 BPM, 11번째 four-on-the-floor 정박 리듬, 강한 리듬·빠른 신스/펄스 시퀀스·멜로디 훅·explosive drops 유지. 사용자가 프롬프트 구성을 승인했으나 Suno 생성 결과와 조성 안정성은 아직 청취 검증 전. 파일명에 dance가 남아 있는 경우 기존 등록 경로 호환성을 위해 유지하며, Styles의 실제 용도는 rhythm game임."
+  },
+  {
+    "family": "synthpop-dance",
+    "label": "Synthpop (150)",
+    "source_file": "instrumental-synthpop-dance.json",
+    "default_bpm": 150,
+    "mode": "instrumental",
+    "instrumental": true,
+    "styles": "high-energy rhythm game synthpop music at 150 BPM, featuring intricate four-on-the-floor rhythms, dense rapid-fire synth sequences, bright melodic arpeggios, catchy high-register lead synth hooks, punchy kick and snare, crisp hi-hats, powerful rounded bass, sharp rhythmic accents, complex percussion fills, dynamic melodic variations, unexpected rhythmic breaks, explosive drops and tightly layered analog sound design, delivering an energetic retro-futuristic experience with high musical intensity and precise rhythmic articulation, instrumental, no vocals",
+    "notes": "Original Baseline 69어절·구두점·1:1 위치 치환 유지. synthpop-dance / baseline 리듬게임 통합 채택안: 4번째 synthpop, 32번째 rounded, 51번째 analog, 57번째 retro-futuristic. 150 BPM, 11번째 four-on-the-floor 정박 리듬, 강한 리듬·빠른 신스/펄스 시퀀스·멜로디 훅·explosive drops 유지. 사용자가 프롬프트 구성을 승인했으나 Suno 생성 결과와 조성 안정성은 아직 청취 검증 전. 파일명에 dance가 남아 있는 경우 기존 등록 경로 호환성을 위해 유지하며, Styles의 실제 용도는 rhythm game임."
+  },
+  {
+    "family": "artcore",
+    "label": "Artcore (174)",
+    "source_file": "instrumental-artcore-rhythm-game.json",
+    "default_bpm": 174,
+    "mode": "instrumental",
+    "instrumental": true,
+    "styles": "high-energy rhythm game artcore music at 174 BPM, featuring intricate syncopated rhythms, dense rapid-fire piano passages, bright string melodies, catchy high-register lead synth hooks, punchy kick and snare, crisp hi-hats, powerful sub bass, sharp rhythmic accents, complex percussion fills, dynamic melodic variations, unexpected halftime breaks, explosive drops and tightly layered digital sound design, delivering an energetic arcade-style experience with high musical intensity and precise rhythmic articulation, instrumental, no vocals",
+    "notes": "DnB 기반 Artcore Baseline 실험안: 174 BPM 유지. 피아노 패시지·스트링 멜로디 사용, digital sound design 유지. 모든 Level 폐지에 따라 Artcore Baseline만 운영. 구조 옵션: 4/4, 96마디(약 2분 12.41초)는 별도 편곡 목표로만 사용, Styles에 강제 삽입하지 않음. 생성/조성 안정성은 청취 검증 전."
+  },
+  {
+    "family": "glitch-hop-rhythm-game",
+    "label": "Glitch Hop (110)",
+    "source_file": "instrumental-glitch-hop-rhythm-game.json",
+    "default_bpm": 110,
+    "mode": "instrumental",
+    "instrumental": true,
+    "styles": "high-energy rhythm game glitch-hop music at 110 BPM, featuring intricate swung rhythms, dense rapid-fire synth sequences, bright melodic arpeggios, catchy high-register lead synth hooks, punchy kick and snare, crisp hi-hats, powerful distorted bass, sharp rhythmic accents, complex percussion fills, dynamic melodic variations, unexpected stuttering breaks, explosive drops and tightly layered digital sound design, delivering an energetic bass-driven experience with high musical intensity and precise rhythmic articulation, instrumental, no vocals",
+    "notes": "Glitch Hop 리듬게임 Baseline 채택안. 110 BPM, swung rhythms, distorted bass, stuttering breaks 및 bass-driven experience. 51번째 digital sound design 유지. Original 69어절 1:1 치환. Level 1·2 폐지. 생성 품질·조성 안정성은 Suno 청취 검증 전."
+  },
+  {
+    "family": "dubstep-rhythm-game",
+    "label": "Dubstep / Color-Bass (140)",
+    "source_file": "instrumental-dubstep-rhythm-game.json",
+    "default_bpm": 140,
+    "mode": "instrumental",
+    "instrumental": true,
+    "styles": "high-energy rhythm game color-bass music at 140 BPM, featuring intricate halftime rhythms, dense rapid-fire synth sequences, bright melodic arpeggios, catchy high-register lead synth hooks, punchy kick and snare, crisp hi-hats, powerful chordal bass, sharp rhythmic accents, complex percussion fills, dynamic melodic variations, unexpected rhythmic breaks, explosive drops and tightly layered digital sound design, delivering an energetic bass-driven experience with high musical intensity and precise rhythmic articulation, instrumental, no vocals",
+    "notes": "관리 계열 이름은 Dubstep, Suno Styles 실제 장르 문구는 color-bass. 사용자가 확정한 Color Bass 기반 통합 Baseline: 140 BPM, halftime rhythms, chordal bass, bass-driven experience. 51번째 digital sound design 유지. 별도 Color Bass 프롬프트 없이 Baseline만 운영. Original 69어절 1:1 치환. 음악적 결과는 추가 청취 검증 필요."
+  },
+  {
+    "family": "hardstyle-rhythm-game",
+    "label": "Hardstyle (150)",
+    "source_file": "instrumental-hardstyle-rhythm-game.json",
+    "default_bpm": 150,
+    "mode": "instrumental",
+    "instrumental": true,
+    "styles": "high-energy rhythm game hardstyle music at 150 BPM, featuring intricate four-on-the-floor rhythms, dense rapid-fire synth sequences, bright melodic arpeggios, catchy high-register lead supersaw hooks, distorted kick and snare, crisp hi-hats, powerful reverse bass, sharp rhythmic accents, complex percussion fills, dynamic melodic variations, unexpected rhythmic breaks, explosive drops and tightly layered digital sound design, delivering an energetic hard-dance experience with high musical intensity and precise rhythmic articulation, instrumental, no vocals",
+    "notes": "Hardstyle 리듬게임 Baseline 채택안: 150 BPM, four-on-the-floor rhythms, supersaw hooks, distorted kick and snare, reverse bass, hard-dance experience. 51번째 digital sound design 유지. Original 69어절 1:1 치환. Level 1·2 폐지. 드럼 음색·선율 밸런스 등 생성 결과는 미검증."
+  }
+]
