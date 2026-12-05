@@ -30,6 +30,12 @@ class TaeyulBot(commands.Bot):
         from app.services.llm_service import LLMService
         self.llm_service = LLMService()
 
+        # PC 로컬 실행기 허브 — RUNNER_TOKEN이 있을 때만 127.0.0.1에 연다.
+        from app.config import get_runner_port, get_runner_token
+        self.runner_hub = None
+        if get_runner_token():
+            from app.services.runner_hub import RunnerHub
+
         await self.load_extension("app.commands.horoscope")
         await self.load_extension("app.commands.bot_settings")
         await self.load_extension("app.commands.emoji")
@@ -95,6 +101,12 @@ class TaeyulBot(commands.Bot):
             return
 
         await chat_orchestrator.handle_message(self, message, is_dm=is_dm, is_mentioned=is_mentioned)
+
+
+    async def close(self) -> None:
+        if getattr(self, "runner_hub", None) is not None:
+            await self.runner_hub.stop()
+        await super().close()
 
 
 def create_bot() -> TaeyulBot:

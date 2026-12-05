@@ -21,6 +21,7 @@ from app.utils.file_tool import FS_TOOLS
 from app.utils.media_tools import MediaSink, make_media_tools
 from app.utils.memory_tool import MEMORY_TOOLS, read_runtime_memory
 from app.utils.reminder_store import make_reminder_tools
+from app.utils.runner_tools import make_runner_tools
 from app.utils.skill_loader import build_skill_index, discover_skills, make_skill_tool
 from app.utils import rp_store
 from app.utils.rp_prompt import build_rp_prompt_block, has_placeholder_pattern, looks_truncated
@@ -257,6 +258,7 @@ class LLMService:
         author_id: str = None,
         author_name: str = None,
         is_direct_address: bool = False,
+        approver=None,
     ):
         """반환값: (ai_text, attachments). attachments는 [(bytes, filename), ...]이며
         이미지/음성 생성 tool이 호출되지 않았으면 빈 리스트. RP 활성 채널에서 제3자 대화로
@@ -311,6 +313,9 @@ class LLMService:
             if is_owner:
                 extra_tools += MEMORY_TOOLS
                 if channel_id:
+                runner_hub = getattr(self, "runner_hub", None)
+                if runner_hub is not None and runner_hub.connected:
+                    extra_tools += make_runner_tools(runner_hub, approver)
             skills = await asyncio.to_thread(discover_skills, is_owner)
             if skills:
                 prompt_sections.append(build_skill_index(skills))
